@@ -10,9 +10,10 @@ export type HealthStatus = "HEALTHY" | "WARNING" | "STALE" | "FAILED" | "DISABLE
 /** Who the permit names as contractor. FIRE_CONTRACTOR_NAMED: a fire-protection firm, so the
  *  work is most likely awarded. OTHER_CONTRACTOR_NAMED: usually the GC; the fire sub is not
  *  visible yet. NOT_APPLICABLE: an inspection or violation, which never names one. */
-/** NOT_PUBLISHED: the source never publishes the contractor, so the record cannot say. */
+/** NOT_PUBLISHED: the source never publishes the contractor, so the record cannot say.
+ *  FILER_NAMED: a fire-work permit from a source that names only whoever filed it, and it names one. */
 export type ContractorStatus = "NOT_APPLICABLE" | "NO_CONTRACTOR_LISTED"
-  | "OTHER_CONTRACTOR_NAMED" | "FIRE_CONTRACTOR_NAMED" | "NOT_PUBLISHED";
+  | "OTHER_CONTRACTOR_NAMED" | "FIRE_CONTRACTOR_NAMED" | "NOT_PUBLISHED" | "FILER_NAMED";
 export type PublishCadence = "DAILY" | "MONTHLY";
 
 export interface Paged<T> { items: T[]; total: number; page: number; pageSize: number; }
@@ -27,6 +28,8 @@ export interface LeadSummary {
   address: string | null; city: string; state: string;
   category: FireCategory; permitType: string | null; status: PermitStatus;
   filedDate: string | null; estimatedValue: number | null;
+  /** Shown when the source publishes no filing date. Optional: the web app can deploy ahead of the API. */
+  issuedDate?: string | null;
   reason: string; isNew: boolean;   // isNew = firstDetectedAt < 72h ago
   /** Null until a release that knows the status has scored the lead. */
   contractorStatus: ContractorStatus | null;
@@ -109,7 +112,7 @@ export interface AccountMe {
 /** The digest settings: how often, and which of the user's markets it covers. */
 export interface EmailPreferences { frequency: DigestFrequency; marketSlugs: string[]; }
 /** Which product a source or run feeds: fire permits, or the admin-only pre-sprinkler leads. */
-export type SourceFeed = "FIRE" | "PRE_SPRINKLER";
+export type SourceFeed = "FIRE" | "PRE_SPRINKLER" | "EARLY_PROJECTS";
 export interface AdminSource {
   id: string; name: string; city: string; state: string; active: boolean;
   healthStatus: HealthStatus; lastSuccessfulRunAt: string | null; recordsLastRun: number;
@@ -173,6 +176,30 @@ export interface PreSprinklerLead {
   builderTag?: string | null;
 }
 export interface PreSprinklerMarket { slug: string; name: string; }
+
+/** A project found before any fire-protection permit: a building application still in plan review,
+ *  or a case on a planning body's agenda. Labels and the stage line come from the API. */
+export type EarlyProjectKind = "BUILDING_APPLICATION" | "PLANNING_CASE";
+/** A name the public record itself states. These records carry no phone or email. */
+export interface EarlyProjectParty { role: string; name: string; }
+export interface EarlyProject {
+  id: string; marketSlug: string; marketName: string; sourceName: string;
+  kind: EarlyProjectKind; kindLabel: string; caseType: string; caseTypeLabel: string;
+  caseNumber: string | null; title: string; description: string | null; stageLabel: string;
+  status: string | null; statusOn: string | null; filedOn: string | null;
+  meetingOn: string | null; meetingBody: string | null; propertyUse: string | null;
+  street: string | null; city: string | null; state: string | null; zip: string | null;
+  parties: EarlyProjectParty[];
+  recordUrl: string | null; documentUrl: string | null; portalUrl: string | null;
+  score: number; reason: string; isNew: boolean; firstSeenAt: string; lastSeenAt: string;
+  /** Only on the detail response. */
+  signals: LeadSignal[] | null;
+}
+export interface EarlyProjectCity { city: string; state: string | null; count: number; }
+/** `lastCheckedAt`: the latest successful read of any early-project source in view (ISO). */
+export interface EarlyProjectsResponse extends Paged<EarlyProject> {
+  cities: EarlyProjectCity[]; lastCheckedAt: string | null;
+}
 
 /** Wire values of the API's FeedbackType (POST /api/feedback). */
 export type FeedbackType = "IDEA" | "PROBLEM" | "DATA_REQUEST" | "OTHER";

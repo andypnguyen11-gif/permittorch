@@ -16,7 +16,11 @@ public enum PermitStatusKind { New, Active, Inspection, Failed, Closed, Unknown 
 // the fire sub is not visible yet. NotApplicable: an inspection or violation with no name, which
 // says nothing. Stored null on leads not yet scored by a release that knows the status.
 // NotPublished: the source never publishes the contractor, so the record cannot say either way.
-public enum ContractorStatus { NotApplicable, NoContractorListed, OtherContractorNamed, FireContractorNamed, NotPublished }
+// FilerNamed: a fire-work permit from a source whose only named party is whoever filed it (Detroit's
+// trade permits), and it names one. The record has no contractor column, so it cannot say "no
+// contractor"; a permit somebody filed for the fire work itself is not an open job either.
+// Stored as an integer: only ever append.
+public enum ContractorStatus { NotApplicable, NoContractorListed, OtherContractorNamed, FireContractorNamed, NotPublished, FilerNamed }
 // How often a source's publisher adds records. A monthly source is described by the newest
 // record it holds, never by how recently the scraper ran.
 public enum PublishCadence { Daily, Monthly }
@@ -37,8 +41,23 @@ public enum LeadStanding
     FireWorkPermitContractorNamed, FireFirmNamed, Closed, NotFireWork,
 }
 // Which product a source or a scraper run feeds. Fire sources feed permits and fire_opportunities;
-// PreSprinkler sources feed the admin-only pre_sprinkler_* tables, and nothing else.
-public enum SourceFeed { Fire, PreSprinkler }
+// PreSprinkler sources feed the admin-only pre_sprinkler_* tables, and nothing else. EarlyProjects
+// sources feed early_projects: projects found before any fire-protection permit, shown to subscribers
+// in their own list. Stored as an integer: only ever append.
+public enum SourceFeed { Fire, PreSprinkler, EarlyProjects }
+
+// What an early project record is: a building permit application the city is still reviewing, or a
+// case on a planning body's agenda.
+public enum EarlyProjectKind { BuildingApplication, PlanningCase }
+// What the record asks for, as the scraper read it from the record's own words.
+public enum EarlyProjectCaseType
+{
+    SitePlan, SpecialLandUse, Rezoning, PlannedDevelopment, SubdivisionCondo, Variance,
+    NewConstruction, Addition, Alteration, ChangeOfUse, Other,
+}
+// Open projects are listed. LowRelevance: the record describes work that rarely involves a fire
+// system (a house, a re-roof, a sign). Aged: nothing has happened on it for a long time.
+public enum EarlyProjectStanding { Open, LowRelevance, Aged }
 
 // What a pre-sprinkler building permit is for, as the scraper classified it from the city's record.
 public enum PreSprinklerKind { NewHome, Adu, Addition }

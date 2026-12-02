@@ -1,0 +1,27 @@
+using PermitTorch.Api.Data;
+
+namespace PermitTorch.Api.Features.EarlyProjects;
+
+// Subscriber wire shapes. Labels are worked out here, so the web app holds no rule about them.
+// A party is a name the record itself states; no phone or email exists for these records.
+public sealed record EarlyProjectPartyDto(string Role, string Name);
+
+public sealed record EarlyProjectSignalDto(string SignalType, string Description, int Weight);
+
+public sealed record EarlyProjectDto(
+    Guid Id, string MarketSlug, string MarketName, string SourceName,
+    EarlyProjectKind Kind, string KindLabel, EarlyProjectCaseType CaseType, string CaseTypeLabel,
+    string? CaseNumber, string Title, string? Description, string StageLabel,
+    string? Status, DateOnly? StatusOn, DateOnly? FiledOn, DateOnly? MeetingOn, string? MeetingBody,
+    string? PropertyUse, string? Street, string? City, string? State, string? Zip,
+    IReadOnlyList<EarlyProjectPartyDto> Parties,
+    string? RecordUrl, string? DocumentUrl, string? PortalUrl,
+    int Score, string Reason, bool IsNew, DateTime FirstSeenAt, DateTime LastSeenAt,
+    IReadOnlyList<EarlyProjectSignalDto>? Signals = null);
+
+public sealed record EarlyProjectCityDto(string City, string? State, int Count);
+
+// LastCheckedAt: the latest successful read of any early-project source in view.
+public sealed record EarlyProjectsResponseDto(
+    IReadOnlyList<EarlyProjectDto> Items, int Total, int Page, int PageSize,
+    IReadOnlyList<EarlyProjectCityDto> Cities, DateTime? LastCheckedAt);

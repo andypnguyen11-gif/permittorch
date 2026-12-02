@@ -39,7 +39,9 @@ public record NormalizedPermit(string ExternalId, string Jurisdiction, string? P
     // From the source's settings, never from the record: the source never publishes the
     // contractor, and (when set) the instant this permit appeared in the public data, which then
     // times the recency signals instead of the permit's own dates.
-    bool ContractorNotPublished = false, DateTime? AppearedInDataAt = null)
+    bool ContractorNotPublished = false, DateTime? AppearedInDataAt = null,
+    // Also from the source's settings: its only named party is whoever filed the permit.
+    bool SourceNamesFilerOnly = false)
 {
     public bool IsInspection => IsRecordType("inspection");
     public bool IsViolation => IsRecordType("violation");

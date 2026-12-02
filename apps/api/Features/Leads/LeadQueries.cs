@@ -28,7 +28,10 @@ public static class LeadQueries
         if (filters.MaxAgeDays is { } maxAgeDays)
         {
             var cutoff = nowUtc.AddDays(-maxAgeDays);
-            query = query.Where(o => o.Permit.FiledDate != null && o.Permit.FiledDate >= cutoff);
+            // A source with no filing date is aged by its issue date, the only date it has; without
+            // this every such permit vanished the moment an age was picked.
+            query = query.Where(o => (o.Permit.FiledDate ?? o.Permit.IssuedDate) != null
+                && (o.Permit.FiledDate ?? o.Permit.IssuedDate) >= cutoff);
         }
         if (filters.Status is { } status)
             query = query.Where(o => o.Permit.Status == status);
@@ -69,7 +72,7 @@ public static class LeadQueries
         o.Id, o.LeadScore, o.Category, o.Reason, o.FirstDetectedAt,
         o.Permit.PermitType, o.Permit.Status, o.Permit.Address, o.Permit.City, o.Permit.State,
         o.Permit.FiledDate, o.Permit.EstimatedValue, o.Permit.Description, o.ContractorStatus,
-        o.Permit.FirstSeenAt, o.Permit.Source.RecencyFromFirstSeenSince);
+        o.Permit.FirstSeenAt, o.Permit.Source.RecencyFromFirstSeenSince, o.Permit.IssuedDate);
 
     // Plain columns only in ToRow: it is composed into other queries, so the first-seen rule runs
     // here, after the query has returned.
@@ -81,7 +84,8 @@ public static class LeadQueries
         IsNew: row.FirstDetectedAt >= nowUtc.AddHours(-72),
         ContractorStatus: row.ContractorStatus,
         FirstSeenAt: FirstSeen.Of(row.PermitFirstSeenAt, row.GoLiveCutoff),
-        MyOutcome: myOutcome);
+        MyOutcome: myOutcome,
+        IssuedDate: row.IssuedDate);
 
     /// <summary>Freshness of the entitled markets, narrowed to the filtered market when one is
     /// given, so it describes what is on screen. Daily sources give the latest successful run
@@ -117,4 +121,4 @@ public sealed record LeadRow(
     Guid Id, int Score, FireCategory Category, string Reason, DateTime FirstDetectedAt,
     string? PermitType, PermitStatusKind Status, string? Address, string City, string State,
     DateTime? FiledDate, decimal? EstimatedValue, string? Description, ContractorStatus? ContractorStatus,
-    DateTime PermitFirstSeenAt = default, DateTime? GoLiveCutoff = null);
+    DateTime PermitFirstSeenAt = default, DateTime? GoLiveCutoff = null, DateTime? IssuedDate = null);

@@ -385,6 +385,42 @@ Order:
    The first lists leads per source, kind (0 new home, 1 ADU, 2 addition) and standing (0 open,
    1 sprinkler permit filed, 2 check unavailable, 3 no longer listed). The second must return 0.
 
+## Early projects (subscribers)
+
+Projects found before any fire-protection permit: Detroit building applications still in plan review
+and planning-commission agenda cases from the cities around it. They come from a separate private
+Apify actor (`early-project-signals`, repo `early-project-signals-scraper`), are stored in
+`early_projects` / `early_project_signals`, and are shown to subscribers at `/app/early-projects` and in
+the digest. They never enter the fire-permit tables.
+
+- **Task:** `permittorch-early-projects-daily` (`1spW05SQVw3l8oq4g`), daily at 06:30 UTC.
+- **Variable (api service):** `APIFY_EARLY_PROJECTS_TASK_ID=1spW05SQVw3l8oq4g`. It uses the same
+  `APIFY_TOKEN`. While it is unset the early-projects ingestion does not run. Its runs are recorded in
+  `scraper_runs` with `feed = 2` and show as "Early projects" on the admin runs page.
+- **Sources:** `DevSeeder.EarlyProjectSourceIds`, all under the `detroit-mi` market with `feed = 2`.
+  A record for a source that is not registered is refused, so after adding a source to the scraper,
+  add it to the seeder and run the registry seed before its first run is ingested.
+- **Weights and windows:** `EarlyProjectScoring` in `appsettings.json` (override with
+  `EarlyProjectScoring__Weights__NEW_CONSTRUCTION=…`). Scores are recomputed at ingest and once a day.
+  A record about a house or exterior-only work is stored with standing 1 (low relevance) and is not
+  listed; one with nothing new for `AgedAfterDays` (270) gets standing 2 and drops off.
+- **Parties:** only the applicant and owner names the record itself prints. No lookup anywhere else.
+
+Order: deploy the API (the `AddEarlyProjects` migration runs on startup), run the registry seed, then
+set the variable. Check it after the next run:
+
+```bash
+railway ssh --service Postgres -- sh -c 'psql -U "$PGUSER" -d "$PGDATABASE" -c "select s.jurisdiction, p.kind, p.standing, count(*) from early_projects p join sources s on s.id = p.source_id group by 1, 2, 3 order by 1, 2, 3"'
+```
+
+Kind: 0 building application, 1 planning case. Standing: 0 open, 1 low relevance, 2 aged.
+
+## Stale-source alert
+
+When an active source stays stale for 12 hours past its window, the API emails
+`FEEDBACK_NOTIFY_EMAIL` once, naming the sources and their last successful run. With that variable
+unset nothing is sent; the sources are still marked Stale.
+
 ## Rotating secrets
 
 Each `railway variable set` below redeploys the service unless you pass `--skip-deploys`.

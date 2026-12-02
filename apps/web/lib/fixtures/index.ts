@@ -5,12 +5,12 @@
 // NOTE: getMarkets/getMarketStats are intentionally ABSENT — lib/api.ts's
 // mock branch imports mockMarkets/mockMarketStats from ./markets (WS3-owned).
 import type {
-  AccountMe, AdminSource, DigestFrequency, EmailPreferences, FeedbackInput, LeadDetail, LeadsResponse,
+  AccountMe, AdminSource, DigestFrequency, EarlyProject, EarlyProjectsResponse, EmailPreferences, FeedbackInput, LeadDetail, LeadsResponse,
   Market, Paged, PlanTier, PreSprinklerLead, PreSprinklerMarket, Removal, RemovalPreview, RemovalRecord,
   SavedLeadItem, SavedLeadStatus, ScraperRunSummary, LeadOutcomeReport,
 } from "@permittorch/types";
 import {
-  ApiError, type CreateRemovalInput, type LeadsExport, type LeadsQuery, type PreSprinklerQuery,
+  ApiError, type CreateRemovalInput, type EarlyProjectsQuery, type LeadsExport, type LeadsQuery, type PreSprinklerQuery,
 } from "@/lib/api";
 import { mockLeads, mockLeadsResponse, mockLeadDetail } from "./leads";
 import { mockSavedLeads } from "./saved";
@@ -19,6 +19,8 @@ import {
   mockAdminSources, mockAdminRuns, mockRemovals, mockRemovalPreview, mockRemovalRecords,
   mockPreSprinklerLeads, mockPreSprinklerMarkets,
 } from "./admin";
+
+import { mockEarlyProjects, mockEarlyProjectSignals } from "./early-projects";
 
 // In-memory saved-leads state so optimistic UI flows work in mock dev.
 const savedState: SavedLeadItem[] = [...mockSavedLeads];
@@ -121,7 +123,28 @@ export async function exportPreSprinklerCsv(params: PreSprinklerQuery): Promise<
   return { blob: new Blob([lines.join("\r\n") + "\r\n"], { type: "text/csv" }), truncated: false };
 }
 
+export async function getEarlyProjects(params: EarlyProjectsQuery): Promise<EarlyProjectsResponse> {
+  const text = params.q?.toLowerCase();
+  const cities = new Map<string, number>();
+  const inScope = mockEarlyProjects.filter((p) => (!params.market || p.marketSlug === params.market)
+    && (!params.kind || p.kind === params.kind)
+    && (!text || `${p.title} ${p.street ?? ""} ${p.caseNumber ?? ""}`.toLowerCase().includes(text)));
+  for (const p of inScope) if (p.city) cities.set(p.city, (cities.get(p.city) ?? 0) + 1);
+  const items = inScope.filter((p) => !params.city || p.city?.toLowerCase() === params.city.toLowerCase());
+  return {
+    items, total: items.length, page: 1, pageSize: 50,
+    cities: [...cities].map(([city, count]) => ({ city, state: "MI", count })),
+    lastCheckedAt: "2026-12-02T06:30:00Z",
+  };
+}
+export async function getEarlyProject(id: string): Promise<EarlyProject> {
+  const project = mockEarlyProjects.find((p) => p.id === id);
+  if (!project) throw new ApiError("Not found", 404);
+  return { ...project, signals: mockEarlyProjectSignals };
+}
+
 // Internal fixture exports for app tests.
+export { mockEarlyProjects } from "./early-projects";
 export { mockLeads, mockLeadDetails, mockLeadsResponse, mockLeadDetail } from "./leads";
 export { mockSavedLeads } from "./saved";
 export { mockAccountMe, mockAccountMarkets } from "./account";

@@ -60,6 +60,191 @@ namespace PermitTorch.Api.Data.Migrations
                     b.ToTable("app_users", (string)null);
                 });
 
+            modelBuilder.Entity("PermitTorch.Api.Data.EarlyProject", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly?>("ActivityOn")
+                        .HasColumnType("date")
+                        .HasColumnName("activity_on");
+
+                    b.Property<string>("CaseNumber")
+                        .HasColumnType("text")
+                        .HasColumnName("case_number");
+
+                    b.Property<int>("CaseType")
+                        .HasColumnType("integer")
+                        .HasColumnName("case_type");
+
+                    b.Property<string>("City")
+                        .HasColumnType("text")
+                        .HasColumnName("city");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("DocumentUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("document_url");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("external_id");
+
+                    b.Property<DateOnly?>("FiledOn")
+                        .HasColumnType("date")
+                        .HasColumnName("filed_on");
+
+                    b.Property<DateTime>("FirstSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen_at");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid?>("LastRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("last_run_id");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("latitude");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("longitude");
+
+                    b.Property<string>("MeetingBody")
+                        .HasColumnType("text")
+                        .HasColumnName("meeting_body");
+
+                    b.Property<DateOnly?>("MeetingOn")
+                        .HasColumnType("date")
+                        .HasColumnName("meeting_on");
+
+                    b.Property<string>("Parties")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("parties");
+
+                    b.Property<string>("PortalUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("portal_url");
+
+                    b.Property<string>("PropertyUse")
+                        .HasColumnType("text")
+                        .HasColumnName("property_use");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("RecordUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("record_url");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("integer")
+                        .HasColumnName("score");
+
+                    b.Property<DateTime?>("ScoredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scored_at");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.Property<int>("Standing")
+                        .HasColumnType("integer")
+                        .HasColumnName("standing");
+
+                    b.Property<string>("State")
+                        .HasColumnType("text")
+                        .HasColumnName("state");
+
+                    b.Property<string>("Status")
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<DateOnly?>("StatusOn")
+                        .HasColumnType("date")
+                        .HasColumnName("status_on");
+
+                    b.Property<string>("Street")
+                        .HasColumnType("text")
+                        .HasColumnName("street");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Zip")
+                        .HasColumnType("text")
+                        .HasColumnName("zip");
+
+                    b.HasKey("Id")
+                        .HasName("pk_early_projects");
+
+                    b.HasIndex("LastRunId")
+                        .HasDatabaseName("ix_early_projects_last_run_id");
+
+                    b.HasIndex("SourceId", "ExternalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_early_projects_source_id_external_id");
+
+                    b.HasIndex("Standing", "Score")
+                        .HasDatabaseName("ix_early_projects_standing_score");
+
+                    b.ToTable("early_projects", (string)null);
+                });
+
+            modelBuilder.Entity("PermitTorch.Api.Data.EarlyProjectSignal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("project_id");
+
+                    b.Property<string>("SignalType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("signal_type");
+
+                    b.Property<int>("Weight")
+                        .HasColumnType("integer")
+                        .HasColumnName("weight");
+
+                    b.HasKey("Id")
+                        .HasName("pk_early_project_signals");
+
+                    b.HasIndex("ProjectId")
+                        .HasDatabaseName("ix_early_project_signals_project_id");
+
+                    b.ToTable("early_project_signals", (string)null);
+                });
+
             modelBuilder.Entity("PermitTorch.Api.Data.EmailPreference", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1083,6 +1268,10 @@ namespace PermitTorch.Api.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("name");
 
+                    b.Property<bool>("NamesFilerOnly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("names_filer_only");
+
                     b.Property<string>("PortalType")
                         .IsRequired()
                         .HasColumnType("text")
@@ -1229,6 +1418,33 @@ namespace PermitTorch.Api.Data.Migrations
                         .HasConstraintName("fk_app_users_organizations_organization_id");
 
                     b.Navigation("Organization");
+                });
+
+            modelBuilder.Entity("PermitTorch.Api.Data.EarlyProject", b =>
+                {
+                    b.HasOne("PermitTorch.Api.Data.ScraperRun", null)
+                        .WithMany()
+                        .HasForeignKey("LastRunId")
+                        .HasConstraintName("fk_early_projects_scraper_runs_last_run_id");
+
+                    b.HasOne("PermitTorch.Api.Data.Source", "Source")
+                        .WithMany()
+                        .HasForeignKey("SourceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_early_projects_sources_source_id");
+
+                    b.Navigation("Source");
+                });
+
+            modelBuilder.Entity("PermitTorch.Api.Data.EarlyProjectSignal", b =>
+                {
+                    b.HasOne("PermitTorch.Api.Data.EarlyProject", null)
+                        .WithMany("Signals")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_early_project_signals_early_projects_project_id");
                 });
 
             modelBuilder.Entity("PermitTorch.Api.Data.EmailPreference", b =>
@@ -1445,6 +1661,11 @@ namespace PermitTorch.Api.Data.Migrations
             modelBuilder.Entity("PermitTorch.Api.Data.AppUser", b =>
                 {
                     b.Navigation("TermsAcceptances");
+                });
+
+            modelBuilder.Entity("PermitTorch.Api.Data.EarlyProject", b =>
+                {
+                    b.Navigation("Signals");
                 });
 
             modelBuilder.Entity("PermitTorch.Api.Data.EmailPreference", b =>

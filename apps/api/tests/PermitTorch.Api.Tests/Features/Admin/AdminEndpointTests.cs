@@ -204,6 +204,20 @@ public class AdminEndpointTests(ApiFactory factory) : IAsyncLifetime
             r => r.GetProperty("apifyRunId").GetString() == preRun.ApifyRunId);
         Assert.Equal(HttpStatusCode.BadRequest, (await _admin.GetAsync("/api/admin/scraper-runs?feed=WATER")).StatusCode);
 
+        var earlyRun = new ScraperRun
+        {
+            Id = Guid.NewGuid(), ApifyRunId = $"run_{Guid.NewGuid():N}", Status = "SUCCEEDED",
+            StartedAt = DateTime.UtcNow.AddMinutes(-20), FinishedAt = DateTime.UtcNow.AddMinutes(-15),
+            RecordsImported = 3, DurationSeconds = 300, Feed = SourceFeed.EarlyProjects,
+        };
+        await factory.SeedAsync(db => db.Add(earlyRun));
+        var early = JsonSerializer.Deserialize<JsonElement>(await _admin.GetStringAsync(
+            "/api/admin/scraper-runs?feed=EARLY_PROJECTS&pageSize=100"));
+        Assert.Contains(early.GetProperty("items").EnumerateArray(),
+            r => r.GetProperty("apifyRunId").GetString() == earlyRun.ApifyRunId);
+        Assert.All(early.GetProperty("items").EnumerateArray(),
+            r => Assert.Equal("EARLY_PROJECTS", r.GetProperty("feed").GetString()));
+
         var sources = JsonSerializer.Deserialize<JsonElement>(await _admin.GetStringAsync("/api/admin/sources"));
         Assert.Equal("FIRE", sources.EnumerateArray().Single(x => x.GetProperty("id").GetString() == _source.Id.ToString())
             .GetProperty("feed").GetString());

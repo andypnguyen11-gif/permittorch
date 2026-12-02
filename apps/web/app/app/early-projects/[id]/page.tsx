@@ -1,0 +1,109 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeft, ExternalLink, MapPin } from "lucide-react";
+import { getEarlyProject } from "@/lib/api";
+import { getApiToken } from "@/components/app/get-token";
+import { handleApiError } from "@/components/app/api-errors";
+import { ScoreBadge } from "@/components/app/score-badge";
+import { SectionCard } from "@/components/app/section-card";
+import { SignalList } from "@/components/app/lead-detail/signal-list";
+import { partyRoleLabel, placeLine } from "@/components/app/early-projects/project-list";
+import { formatDate, formatRelative } from "@/components/app/format";
+import { Badge } from "@/components/ui/badge";
+
+export const metadata: Metadata = { title: "Early project" };
+
+const link = "inline-flex items-center gap-1 rounded text-sm font-medium text-orange-600 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
+
+function Field({ label, value }: { label: string; value: string | null }) {
+  if (!value) return null;
+  return (
+    <div className="space-y-0.5">
+      <dt className="text-[11px] font-medium tracking-wider text-stone-400 uppercase">{label}</dt>
+      <dd className="text-sm text-stone-800">{value}</dd>
+    </div>
+  );
+}
+
+function RecordLink({ href, label }: { href: string | null; label: string }) {
+  if (!href) return null;
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={link}>
+      {label} <ExternalLink className="size-3.5" aria-hidden />
+    </a>
+  );
+}
+
+export default async function EarlyProjectPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const token = await getApiToken();
+  const project = await getEarlyProject(id, token).catch((err) => handleApiError(err, { notFoundOn404: true }));
+  const place = [placeLine(project), project.zip].filter(Boolean).join(" ");
+
+  return (
+    <div className="space-y-6">
+      <Link href="/app/early-projects"
+        className="inline-flex items-center gap-1.5 rounded text-sm text-stone-500 outline-none hover:text-stone-900 focus-visible:ring-3 focus-visible:ring-ring/50">
+        <ArrowLeft className="size-4" aria-hidden /> All early projects
+      </Link>
+      <div className="flex items-start gap-4">
+        <ScoreBadge score={project.score} showLabel />
+        <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge className="bg-orange-50 text-orange-700 ring-1 ring-inset ring-orange-200">{project.stageLabel}</Badge>
+            <Badge className="bg-stone-100 text-stone-600 ring-1 ring-inset ring-stone-200">{project.caseTypeLabel}</Badge>
+          </div>
+          <h1 className="text-xl font-bold tracking-tight text-stone-900">{project.title}</h1>
+          {place && (
+            <p className="flex items-center gap-1 text-sm text-stone-600">
+              <MapPin className="size-4 shrink-0 text-stone-400" aria-hidden />{place}
+            </p>
+          )}
+          <p className="text-sm text-stone-600">{project.reason}</p>
+        </div>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <SectionCard title="What the record says">
+            {project.description && <p className="mb-4 text-sm whitespace-pre-line text-stone-700">{project.description}</p>}
+            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <Field label="Record" value={project.kindLabel} />
+              <Field label="Case or application" value={project.caseNumber} />
+              <Field label="Status" value={project.status} />
+              <Field label="Status date" value={project.statusOn && formatDate(project.statusOn)} />
+              <Field label="Received" value={project.filedOn && formatDate(project.filedOn)} />
+              <Field label="Meeting" value={project.meetingOn && formatDate(project.meetingOn)} />
+              <Field label="Meeting of" value={project.meetingBody} />
+              <Field label="Property use" value={project.propertyUse} />
+              <Field label="Source" value={project.sourceName} />
+            </dl>
+            <div className="mt-4 flex flex-wrap gap-4">
+              <RecordLink href={project.recordUrl} label="Open the public record" />
+              <RecordLink href={project.documentUrl} label="Open the agenda document" />
+              {!project.recordUrl && !project.documentUrl && <RecordLink href={project.portalUrl} label="Open the source" />}
+            </div>
+          </SectionCard>
+          <SectionCard title="Named on the record">
+            {project.parties.length === 0 ? (
+              <p className="text-sm text-stone-500">This record names no applicant or owner.</p>
+            ) : (
+              <ul className="space-y-2">
+                {project.parties.map((party) => (
+                  <li key={`${party.role}:${party.name}`} className="flex items-baseline justify-between gap-4 text-sm">
+                    <span className="font-medium text-stone-900">{party.name}</span>
+                    <span className="text-stone-500">{partyRoleLabel(party.role)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-3 text-xs text-stone-500">Names are shown as the public record prints them. These records carry no phone or email.</p>
+          </SectionCard>
+        </div>
+        <div className="space-y-6">
+          <SignalList score={project.score} signals={project.signals ?? []} />
+          <p className="text-xs text-stone-500">First seen {formatRelative(project.firstSeenAt)} · last seen in the source {formatRelative(project.lastSeenAt)}</p>
+        </div>
+      </div>
+    </div>
+  );
+}

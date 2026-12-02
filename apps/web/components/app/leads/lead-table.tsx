@@ -59,7 +59,7 @@ export function LeadTable({ leads, className, emptyState, compact = false }: {
             <TableHead>Lead</TableHead>
             <TableHead className="text-center">Score</TableHead>
             <TableHead>Location</TableHead>
-            <TableHead>Filed</TableHead>
+            <TableHead>Filed or issued</TableHead>
             <TableHead className="text-right">Value</TableHead>
             {!compact && <TableHead>Why this matters</TableHead>}
             <TableHead><span className="sr-only">Open</span></TableHead>
@@ -105,9 +105,18 @@ export function LeadTable({ leads, className, emptyState, compact = false }: {
                 <div className="text-xs text-stone-500">{lead.city}, {lead.state}</div>
               </TableCell>
               <TableCell className="text-sm">
-                <div className="text-stone-800">{formatDate(lead.filedDate)}</div>
-                {lead.filedDate && (
-                  <div className="text-xs text-stone-500">{formatRelative(lead.filedDate)}</div>
+                {lead.filedDate || !lead.issuedDate ? (
+                  <>
+                    <div className="text-stone-800">{formatDate(lead.filedDate)}</div>
+                    {lead.filedDate && (
+                      <div className="text-xs text-stone-500">{formatRelative(lead.filedDate)}</div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <div className="text-stone-800">{formatDate(lead.issuedDate)}</div>
+                    <div className="text-xs text-stone-500">{`Issued ${formatRelative(lead.issuedDate)}`}</div>
+                  </>
                 )}
                 {lead.firstSeenAt && (
                   <div className="text-xs text-stone-500">{`First seen ${formatDate(lead.firstSeenAt)}`}</div>

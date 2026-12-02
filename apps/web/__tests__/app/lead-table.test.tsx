@@ -19,6 +19,19 @@ const lead = (overrides: Partial<LeadSummary>): LeadSummary => ({
 });
 
 describe("LeadTable", () => {
+  it("shows the issue date, and says it is one, when the source has no filing date", () => {
+    const issued = new Date(Date.now() - 72 * HOURS).toISOString();
+    render(<LeadTable leads={[lead({ filedDate: null, issuedDate: issued })]} />);
+    expect(screen.getByText("Issued 3 days ago")).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Filed or issued" })).toBeInTheDocument();
+  });
+
+  it("prefers the filing date and never labels it issued", () => {
+    render(<LeadTable leads={[lead({ issuedDate: new Date().toISOString() })]} />);
+    expect(screen.getByText("2 days ago")).toBeInTheDocument();
+    expect(screen.queryByText(/^Issued/)).not.toBeInTheDocument();
+  });
+
   it("does not repeat the title underneath it", () => {
     render(<LeadTable leads={[lead({ title: "Fire Sprinkler", permitType: "fire_sprinkler" })]} />);
     expect(screen.getAllByText(/^fire sprinkler$/i)).toHaveLength(1);

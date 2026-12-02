@@ -6,6 +6,11 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
+// An unknown feed (the web app deployed behind the API) reads as Fire, as it always has.
+const FEED_LABELS: Record<string, string> = {
+  FIRE: "Fire", PRE_SPRINKLER: "Pre-sprinkler", EARLY_PROJECTS: "Early projects",
+};
+
 export function formatDuration(seconds: number): string {
   const s = Math.round(seconds);
   if (s < 60) return `${s}s`;
@@ -39,7 +44,7 @@ export function RunsTable({ runs }: { runs: ScraperRunSummary[] }) {
               <TableRow key={run.id} data-flagged={flagged || undefined}
                 className={cn("[&>td]:px-4 [&>td]:py-2.5", flagged && "bg-red-50/50 hover:bg-red-50")}>
                 <TableCell className="font-mono text-xs text-stone-600">{run.apifyRunId}</TableCell>
-                <TableCell className="text-sm text-stone-600">{run.feed === "PRE_SPRINKLER" ? "Pre-sprinkler" : "Fire"}</TableCell>
+                <TableCell className="text-sm text-stone-600">{FEED_LABELS[run.feed] ?? "Fire"}</TableCell>
                 <TableCell>
                   <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
                     ok ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700")}>
