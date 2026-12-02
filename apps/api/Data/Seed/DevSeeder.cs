@@ -219,6 +219,14 @@ public static class DevSeeder
     };
 
     /// <summary>Registered markets that are not in the public registry JSON yet.</summary>
+    // Sources whose only named party is whoever filed the permit: Detroit's two trade-permit layers
+    // carry contact_name / contact_business_name and no contractor name (scraper field audit,
+    // 2026-09-28).
+    public static readonly IReadOnlySet<string> FilerOnlySourceIds = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "detroit-bseed-fire-alarm-permits", "detroit-bseed-trades-permits",
+    };
+
     public static readonly IReadOnlySet<string> NotYetPublicMarketSlugs =
         new HashSet<string>(StringComparer.Ordinal)
         {
@@ -368,6 +376,7 @@ public static class DevSeeder
             var settings = SourceSettings.GetValueOrDefault(d.SourceId, (PublishesContractor: true, Cadence: PublishCadence.Daily));
             s.PublishesContractor = settings.PublishesContractor;
             s.PublishCadence = settings.Cadence;
+            s.NamesFilerOnly = FilerOnlySourceIds.Contains(d.SourceId);
             s.Feed = PreSprinklerSourceIds.Contains(d.SourceId) ? SourceFeed.PreSprinkler : SourceFeed.Fire;
             result[d.SourceId] = s;
         }

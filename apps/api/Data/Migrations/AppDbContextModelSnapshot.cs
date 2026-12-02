@@ -1268,6 +1268,10 @@ namespace PermitTorch.Api.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("name");
 
+                    b.Property<bool>("NamesFilerOnly")
+                        .HasColumnType("boolean")
+                        .HasColumnName("names_filer_only");
+
                     b.Property<string>("PortalType")
                         .IsRequired()
                         .HasColumnType("text")

@@ -27,6 +27,7 @@ public static class StoredPermit
     public static NormalizedPermit ForScoring(Permit p, Source source) => ToNormalized(p) with
     {
         ContractorNotPublished = !source.PublishesContractor,
+        SourceNamesFilerOnly = source.NamesFilerOnly,
         AppearedInDataAt = FirstSeen.Of(p.FirstSeenAt, source.RecencyFromFirstSeenSince),
     };
 }

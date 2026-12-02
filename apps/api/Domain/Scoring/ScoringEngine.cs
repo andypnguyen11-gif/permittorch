@@ -27,6 +27,7 @@ public class ScoringOptions
         ["NO_CONTRACTOR_LISTED"] = 10,
         ["OTHER_CONTRACTOR_LISTED"] = 15,
         ["FIRE_CONTRACTOR_ASSIGNED"] = -50,
+        ["FIRE_WORK_FILER_NAMED"] = -40,
         ["OLD_PERMIT"] = -20,
         ["CLOSED_PERMIT"] = -30,
     };
@@ -73,7 +74,7 @@ public class ScoringEngine
 
     // Bump when a code change alters how any lead scores. Weight changes need no bump: they
     // change the hash half of Version by themselves.
-    public const int RulesRevision = 1;
+    public const int RulesRevision = 2;
 
     private readonly ScoringOptions _options;
 
@@ -145,6 +146,9 @@ public class ScoringEngine
             case ContractorStatus.NoContractorListed:
                 AddSignal(signals, "NO_CONTRACTOR_LISTED", "No contractor listed yet");
                 break;
+            case ContractorStatus.FilerNamed:
+                AddSignal(signals, FilerNamedSignalType, FilerNamedDescription);
+                break;
         }
 
         if (OldActivity(permit, nowUtc) is { } old)
@@ -172,7 +176,7 @@ public class ScoringEngine
         if (permit.Status == PermitStatusKind.Closed) return LeadStanding.Closed;
         if (permit.IsInspection || permit.IsViolation) return LeadStanding.InspectionOrViolation;
         if (permit.Scope == PermitScope.FireWorkPermit)
-            return contractorStatus == ContractorStatus.FireContractorNamed
+            return contractorStatus is ContractorStatus.FireContractorNamed or ContractorStatus.FilerNamed
                 ? LeadStanding.FireWorkPermitContractorNamed
                 : LeadStanding.FireWorkPermitNoContractor;
         if (contractorStatus == ContractorStatus.FireContractorNamed) return LeadStanding.FireFirmNamed;
@@ -185,6 +189,8 @@ public class ScoringEngine
 
     private const string FireContractorDescription = "A fire-protection contractor is already on this permit";
     private const string FireWorkPermitContractorDescription = "This fire-work permit names a contractor";
+    public const string FilerNamedSignalType = "FIRE_WORK_FILER_NAMED";
+    private const string FilerNamedDescription = "This fire-work permit names who filed it";
 
     public static ContractorStatus ContractorStatusOf(NormalizedPermit permit)
     {
@@ -206,6 +212,11 @@ public class ScoringEngine
                 : ContractorStatus.OtherContractorNamed;
         }
         if (permit.IsInspection || permit.IsViolation) return ContractorStatus.NotApplicable;
+        // A source that names only the filer has no contractor column to be empty. On the fire-work
+        // permit itself a named filer is what the record shows, and it is said as exactly that.
+        if (permit.SourceNamesFilerOnly && permit.Scope == PermitScope.FireWorkPermit
+            && !string.IsNullOrWhiteSpace(permit.ApplicantName))
+            return ContractorStatus.FilerNamed;
         return permit.ContractorNotPublished
             ? ContractorStatus.NotPublished
             : ContractorStatus.NoContractorListed;
@@ -295,7 +306,9 @@ public class ScoringEngine
             LeadStanding.FireWorkAhead => $"{who} The record says \"{reading.Quote}\".",
             LeadStanding.FireWorkMentioned => reading.Quote is null ? who : $"{who} The record mentions {reading.Quote}.",
             LeadStanding.FireWorkPermitNoContractor => $"This is the {PermitKind(category)} permit, and it names no contractor.",
-            LeadStanding.FireWorkPermitContractorNamed => $"This is the {PermitKind(category)} permit, and it names a contractor.",
+            LeadStanding.FireWorkPermitContractorNamed => contractorStatus == ContractorStatus.FilerNamed
+                ? $"This is the {PermitKind(category)} permit, and it names who filed it."
+                : $"This is the {PermitKind(category)} permit, and it names a contractor.",
             LeadStanding.InspectionOrViolation => permit.IsViolation
                 ? "This is a fire code violation record."
                 : "This is a fire inspection record.",

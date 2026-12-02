@@ -16,7 +16,11 @@ public enum PermitStatusKind { New, Active, Inspection, Failed, Closed, Unknown 
 // the fire sub is not visible yet. NotApplicable: an inspection or violation with no name, which
 // says nothing. Stored null on leads not yet scored by a release that knows the status.
 // NotPublished: the source never publishes the contractor, so the record cannot say either way.
-public enum ContractorStatus { NotApplicable, NoContractorListed, OtherContractorNamed, FireContractorNamed, NotPublished }
+// FilerNamed: a fire-work permit from a source whose only named party is whoever filed it (Detroit's
+// trade permits), and it names one. The record has no contractor column, so it cannot say "no
+// contractor"; a permit somebody filed for the fire work itself is not an open job either.
+// Stored as an integer: only ever append.
+public enum ContractorStatus { NotApplicable, NoContractorListed, OtherContractorNamed, FireContractorNamed, NotPublished, FilerNamed }
 // How often a source's publisher adds records. A monthly source is described by the newest
 // record it holds, never by how recently the scraper ran.
 public enum PublishCadence { Daily, Monthly }

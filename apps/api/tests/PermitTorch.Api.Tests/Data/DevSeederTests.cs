@@ -574,4 +574,11 @@ public class DevSeederTests : IAsyncLifetime
         // Not fire-permit sources: never in the fire permit-type configuration.
         Assert.Empty(preSprinkler.Keys.Intersect(PermitTorch.Api.Infrastructure.Apify.SourcePermitTypes.ListedSourceIds));
     }
+
+    [Fact]
+    public void Only_the_two_detroit_trade_permit_sources_are_marked_filer_only()
+    {
+        Assert.Equal(["detroit-bseed-fire-alarm-permits", "detroit-bseed-trades-permits"],
+            DevSeeder.FilerOnlySourceIds.OrderBy(id => id, StringComparer.Ordinal));
+    }
 }

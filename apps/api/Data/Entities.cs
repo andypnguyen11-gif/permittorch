@@ -31,6 +31,9 @@ public class Source
     // False for a source whose publisher never names the contractor (New Jersey's register): a
     // permit without one then says so instead of "no contractor listed".
     public bool PublishesContractor { get; set; } = true;
+    // The source names whoever filed the permit and has no contractor column (Detroit's trade
+    // permits). A fire-work permit with a filer is then read as filed, never as "no contractor".
+    public bool NamesFilerOnly { get; set; }
     public PublishCadence PublishCadence { get; set; }
     // Newest permit date (issued, else filed) this source has delivered; how a monthly source's
     // freshness is described.
