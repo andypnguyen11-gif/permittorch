@@ -40,7 +40,7 @@ public static class AdminEndpoints
         if (!string.IsNullOrWhiteSpace(feed))
         {
             if (!Wire.TryParse<SourceFeed>(feed.Trim(), out var parsed))
-                return ApiErrors.BadRequest("feed must be FIRE or PRE_SPRINKLER");
+                return ApiErrors.BadRequest("feed must be FIRE, PRE_SPRINKLER or EARLY_PROJECTS");
             feedFilter = parsed;
         }
         var currentPage = page ?? 1;

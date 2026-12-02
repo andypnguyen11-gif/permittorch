@@ -321,6 +321,34 @@ public static class DevSeeder
         ("hayward-building-permits", "hayward-ca", "Hayward Building Permits for new homes, ADUs and additions (Tyler EnerGov CSS)", "energov"),
         ("san-mateo-building-permits", "san-mateo-ca", "San Mateo Building Permits for new homes, ADUs and additions (Tyler EnerGov CSS)", "energov"),
         ("menlo-park-building-permits", "menlo-park-ca", "Menlo Park Building Permits for new homes, ADUs and additions (Accela Citizen Access, Building module)", "accela"),
+        // BEGIN early-project sources
+        // The private early-project-signals actor (its own Apify task): building applications in plan
+        // review and planning-agenda cases across metro Detroit and the cities within reach of it.
+        // Feed = EarlyProjects, so fire ingestion refuses them. Not in source-permit-types.json.
+        ("detroit-plan-review-applications", "detroit-mi", "Detroit BSEED Building Permit Plan Reviews", "arcgis-plan-review"),
+        ("livonia-planning-agenda", "detroit-mi", "Livonia Planning Commission agendas (CivicClerk)", "civicclerk"),
+        ("macomb-township-planning-agenda", "detroit-mi", "Macomb Township Planning Commission agendas (CivicClerk)", "civicclerk"),
+        ("fraser-planning-agenda", "detroit-mi", "Fraser Planning Commission agendas (CivicClerk)", "civicclerk"),
+        ("oak-park-planning-agenda", "detroit-mi", "Oak Park Planning Commission agendas (CivicClerk)", "civicclerk"),
+        ("clinton-township-planning-agenda", "detroit-mi", "Clinton Township Planning Commission agendas (CivicClerk)", "civicclerk"),
+        ("northville-township-planning-agenda", "detroit-mi", "Northville Township Planning Commission agendas (CivicClerk)", "civicclerk"),
+        ("perrysburg-planning-agenda", "detroit-mi", "Perrysburg Planning Commission agendas (CivicClerk)", "civicclerk"),
+        ("lansing-planning-agenda", "detroit-mi", "Lansing Planning Commission agendas (CivicClerk)", "civicclerk"),
+        ("burton-planning-agenda", "detroit-mi", "Burton Planning Commission agendas (CivicClerk)", "civicclerk"),
+        ("toledo-planning-agenda", "detroit-mi", "Toledo City Plan Commission agendas (Legistar)", "legistar"),
+        ("lucas-county-planning-agenda", "detroit-mi", "Lucas County Plan Commission agendas (Legistar)", "legistar"),
+        ("sterling-heights-planning-agenda", "detroit-mi", "Sterling Heights Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
+        ("canton-township-planning-agenda", "detroit-mi", "Canton Township Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
+        ("westland-planning-agenda", "detroit-mi", "Westland Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
+        ("waterford-township-planning-agenda", "detroit-mi", "Waterford Township Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
+        ("taylor-planning-agenda", "detroit-mi", "Taylor Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
+        ("pittsfield-township-planning-agenda", "detroit-mi", "Pittsfield Township Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
+        ("st-clair-shores-planning-agenda", "detroit-mi", "St. Clair Shores Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
+        ("garden-city-planning-agenda", "detroit-mi", "Garden City Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
+        ("lincoln-park-planning-agenda", "detroit-mi", "Lincoln Park Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
+        ("trenton-planning-agenda", "detroit-mi", "Trenton Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
+        ("wayne-planning-agenda", "detroit-mi", "Wayne Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
+        // END early-project sources
     };
 
     /// <summary>Sources of the pre-sprinkler feed. Every other source feeds fire permits.</summary>
@@ -329,6 +357,21 @@ public static class DevSeeder
         "fremont-building-permits", "hayward-building-permits", "san-mateo-building-permits",
         "menlo-park-building-permits",
     };
+
+    // BEGIN early-project ids
+    /// <summary>Sources of the early-projects feed, all under the Detroit market.</summary>
+    public static readonly IReadOnlySet<string> EarlyProjectSourceIds = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "detroit-plan-review-applications", "livonia-planning-agenda", "macomb-township-planning-agenda",
+        "fraser-planning-agenda", "oak-park-planning-agenda", "clinton-township-planning-agenda",
+        "northville-township-planning-agenda", "perrysburg-planning-agenda", "lansing-planning-agenda",
+        "burton-planning-agenda", "toledo-planning-agenda", "lucas-county-planning-agenda",
+        "sterling-heights-planning-agenda", "canton-township-planning-agenda", "westland-planning-agenda",
+        "waterford-township-planning-agenda", "taylor-planning-agenda", "pittsfield-township-planning-agenda",
+        "st-clair-shores-planning-agenda", "garden-city-planning-agenda", "lincoln-park-planning-agenda",
+        "trenton-planning-agenda", "wayne-planning-agenda",
+    };
+    // END early-project ids
 
     private static async Task<Dictionary<string, Market>> UpsertMarketsAsync(AppDbContext db, CancellationToken ct)
     {
@@ -377,7 +420,9 @@ public static class DevSeeder
             s.PublishesContractor = settings.PublishesContractor;
             s.PublishCadence = settings.Cadence;
             s.NamesFilerOnly = FilerOnlySourceIds.Contains(d.SourceId);
-            s.Feed = PreSprinklerSourceIds.Contains(d.SourceId) ? SourceFeed.PreSprinkler : SourceFeed.Fire;
+            s.Feed = PreSprinklerSourceIds.Contains(d.SourceId) ? SourceFeed.PreSprinkler
+                : EarlyProjectSourceIds.Contains(d.SourceId) ? SourceFeed.EarlyProjects
+                : SourceFeed.Fire;
             result[d.SourceId] = s;
         }
         return result;

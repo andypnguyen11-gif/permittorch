@@ -112,7 +112,7 @@ export interface AccountMe {
 /** The digest settings: how often, and which of the user's markets it covers. */
 export interface EmailPreferences { frequency: DigestFrequency; marketSlugs: string[]; }
 /** Which product a source or run feeds: fire permits, or the admin-only pre-sprinkler leads. */
-export type SourceFeed = "FIRE" | "PRE_SPRINKLER";
+export type SourceFeed = "FIRE" | "PRE_SPRINKLER" | "EARLY_PROJECTS";
 export interface AdminSource {
   id: string; name: string; city: string; state: string; active: boolean;
   healthStatus: HealthStatus; lastSuccessfulRunAt: string | null; recordsLastRun: number;

@@ -17,7 +17,7 @@ import AdminRunsPage from "@/app/app/admin/runs/page";
 import AdminUsersPage from "@/app/app/admin/users/page";
 import AdminSubscriptionsPage from "@/app/app/admin/subscriptions/page";
 import { SourceTable } from "@/components/app/admin/source-table";
-import { formatDuration } from "@/components/app/admin/runs-table";
+import { RunsTable, formatDuration } from "@/components/app/admin/runs-table";
 import { mockAccountMe } from "@/lib/fixtures/account";
 import { mockAdminSources } from "@/lib/fixtures/admin";
 
@@ -86,5 +86,20 @@ describe("formatDuration", () => {
   it("renders seconds and minutes", () => {
     expect(formatDuration(42.7)).toBe("43s");
     expect(formatDuration(312.4)).toBe("5m 12s");
+  });
+});
+
+describe("RunsTable feed column", () => {
+  it("names each feed, early projects included", async () => {
+    const { mockAdminRuns } = await import("@/lib/fixtures/admin");
+    const [run] = mockAdminRuns().items;
+    render(<RunsTable runs={[
+      { ...run, id: "r-fire", feed: "FIRE" },
+      { ...run, id: "r-pre", feed: "PRE_SPRINKLER" },
+      { ...run, id: "r-early", feed: "EARLY_PROJECTS" },
+    ]} />);
+    expect(screen.getByText("Early projects")).toBeInTheDocument();
+    expect(screen.getByText("Pre-sprinkler")).toBeInTheDocument();
+    expect(screen.getByText("Fire")).toBeInTheDocument();
   });
 });

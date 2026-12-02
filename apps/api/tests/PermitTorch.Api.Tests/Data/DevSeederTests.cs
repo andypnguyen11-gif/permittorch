@@ -63,7 +63,7 @@ public class DevSeederTests : IAsyncLifetime
         var first = await SeedAsync(Config(DevFlags(Identities)));
         var second = await SeedAsync(Config(DevFlags(Identities)));
 
-        Assert.Equal(new DevSeeder.SeedCounts(39, 57, 10, 10), first);
+        Assert.Equal(new DevSeeder.SeedCounts(39, 57 + DevSeeder.EarlyProjectSourceIds.Count, 10, 10), first);
         Assert.Equal(first, second);
 
         await using var db = CreateContext();
@@ -97,7 +97,9 @@ public class DevSeederTests : IAsyncLifetime
             .Select(m => ((string?)m.Slug, (string?)m.Name, (string?)m.City, (string?)m.State))
             .OrderBy(m => m.Item1).ToList();
         var sources = (await db.Sources.Include(s => s.Market).ToListAsync())
-            .Where(s => !DevSeeder.NotYetPublicMarketSlugs.Contains(s.Market.Slug))
+            // The public registry lists fire-permit sources only; early-project sources are the
+            // seeder's own (DevSeeder.EarlyProjectSourceIds).
+            .Where(s => !DevSeeder.NotYetPublicMarketSlugs.Contains(s.Market.Slug) && s.Feed == SourceFeed.Fire)
             .Select(s => ((string?)s.Jurisdiction, (string?)s.Market.Slug, (string?)s.Name, (string?)s.PortalType))
             .OrderBy(s => s.Item1).ToList();
 
@@ -265,7 +267,7 @@ public class DevSeederTests : IAsyncLifetime
         var first = await SeedAsync(Config(Identities));
         var second = await SeedAsync(Config(Identities));
 
-        Assert.Equal(new DevSeeder.SeedCounts(39, 57, 0, 0), first);
+        Assert.Equal(new DevSeeder.SeedCounts(39, 57 + DevSeeder.EarlyProjectSourceIds.Count, 0, 0), first);
         Assert.Equal(first, second);
         await using var db = CreateContext();
         Assert.Equal(0, await db.AppUsers.CountAsync());
@@ -278,7 +280,7 @@ public class DevSeederTests : IAsyncLifetime
         var output = new StringWriter();
         var counts = await SeedAsync(Config(DevFlags(new(Identities) { ["APIFY_TOKEN"] = "" })), "Production", output);
 
-        Assert.Equal(new DevSeeder.SeedCounts(39, 57, 0, 0), counts);
+        Assert.Equal(new DevSeeder.SeedCounts(39, 57 + DevSeeder.EarlyProjectSourceIds.Count, 0, 0), counts);
         await using var db = CreateContext();
         Assert.Equal(0, await db.Permits.CountAsync());
         Assert.Equal(0, await db.FireOpportunities.CountAsync());
@@ -287,7 +289,7 @@ public class DevSeederTests : IAsyncLifetime
         Assert.Equal(0, await db.Subscriptions.CountAsync());
         Assert.Equal(0, await db.SubscriptionMarkets.CountAsync());
         Assert.Equal(39, await db.Markets.CountAsync());
-        Assert.Equal(57, await db.Sources.CountAsync());
+        Assert.Equal(57 + DevSeeder.EarlyProjectSourceIds.Count, await db.Sources.CountAsync());
         var log = output.ToString();
         Assert.Contains($"WARN: {DevSeeder.SampleDataFlag}=true is ignored in Production", log);
         Assert.Contains($"WARN: {DevSeeder.E2EIdentitiesFlag}=true is ignored in Production", log);
@@ -580,5 +582,24 @@ public class DevSeederTests : IAsyncLifetime
     {
         Assert.Equal(["detroit-bseed-fire-alarm-permits", "detroit-bseed-trades-permits"],
             DevSeeder.FilerOnlySourceIds.OrderBy(id => id, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task Early_project_sources_are_seeded_under_detroit_as_their_own_feed()
+    {
+        await SeedAsync(Config());
+
+        await using var db = CreateContext();
+        var early = await db.Sources.Include(s => s.Market)
+            .Where(s => s.Feed == SourceFeed.EarlyProjects).ToListAsync();
+
+        Assert.Equal(DevSeeder.EarlyProjectSourceIds.OrderBy(id => id, StringComparer.Ordinal),
+            early.Select(s => s.Jurisdiction).OrderBy(id => id, StringComparer.Ordinal));
+        Assert.Contains("detroit-plan-review-applications", DevSeeder.EarlyProjectSourceIds);
+        Assert.All(early, s => Assert.Equal("detroit-mi", s.Market.Slug));
+        Assert.All(early, s => Assert.True(s.Active));
+        // Never fire-permit sources, and never mixed with the pre-sprinkler feed.
+        Assert.Empty(DevSeeder.EarlyProjectSourceIds.Intersect(PermitTorch.Api.Infrastructure.Apify.SourcePermitTypes.ListedSourceIds));
+        Assert.Empty(DevSeeder.EarlyProjectSourceIds.Intersect(DevSeeder.PreSprinklerSourceIds));
     }
 }
