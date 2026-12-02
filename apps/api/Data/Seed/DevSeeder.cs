@@ -346,7 +346,6 @@ public static class DevSeeder
         ("st-clair-shores-planning-agenda", "detroit-mi", "St. Clair Shores Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
         ("garden-city-planning-agenda", "detroit-mi", "Garden City Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
         ("lincoln-park-planning-agenda", "detroit-mi", "Lincoln Park Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
-        ("trenton-planning-agenda", "detroit-mi", "Trenton Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
         ("wayne-planning-agenda", "detroit-mi", "Wayne Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
         // END early-project sources
     };
@@ -369,7 +368,7 @@ public static class DevSeeder
         "sterling-heights-planning-agenda", "canton-township-planning-agenda", "westland-planning-agenda",
         "waterford-township-planning-agenda", "taylor-planning-agenda", "pittsfield-township-planning-agenda",
         "st-clair-shores-planning-agenda", "garden-city-planning-agenda", "lincoln-park-planning-agenda",
-        "trenton-planning-agenda", "wayne-planning-agenda",
+        "wayne-planning-agenda",
     };
     // END early-project ids
 
