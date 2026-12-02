@@ -28,6 +28,8 @@ public class AppDbContext : DbContext
     public DbSet<PreSprinklerLead> PreSprinklerLeads => Set<PreSprinklerLead>();
     public DbSet<PreSprinklerContact> PreSprinklerContacts => Set<PreSprinklerContact>();
     public DbSet<PreSprinklerSignal> PreSprinklerSignals => Set<PreSprinklerSignal>();
+    public DbSet<EarlyProject> EarlyProjects => Set<EarlyProject>();
+    public DbSet<EarlyProjectSignal> EarlyProjectSignals => Set<EarlyProjectSignal>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -166,6 +168,16 @@ public class AppDbContext : DbContext
             e.HasMany(l => l.Signals).WithOne().HasForeignKey(s => s.LeadId).OnDelete(DeleteBehavior.Cascade);
             e.Property(l => l.SprinklerMatches).HasColumnType("jsonb");
             e.Property(l => l.Notes).HasColumnType("jsonb");
+        });
+
+        modelBuilder.Entity<EarlyProject>(e =>
+        {
+            e.HasIndex(p => new { p.SourceId, p.ExternalId }).IsUnique();
+            e.HasIndex(p => new { p.Standing, p.Score });
+            e.HasOne(p => p.Source).WithMany().HasForeignKey(p => p.SourceId);
+            e.HasOne<ScraperRun>().WithMany().HasForeignKey(p => p.LastRunId);
+            e.HasMany(p => p.Signals).WithOne().HasForeignKey(s => s.ProjectId).OnDelete(DeleteBehavior.Cascade);
+            e.Property(p => p.Parties).HasColumnType("jsonb");
         });
 
     }

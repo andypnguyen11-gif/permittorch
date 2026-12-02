@@ -2,6 +2,7 @@ using PermitTorch.Api.Features.Account;
 using PermitTorch.Api.Features.Admin;
 using PermitTorch.Api.Features.Admin.Removals;
 using PermitTorch.Api.Features.Billing;
+using PermitTorch.Api.Features.EarlyProjects;
 using PermitTorch.Api.Features.EmailDigests;
 using PermitTorch.Api.Features.Feedback;
 using PermitTorch.Api.Features.LeadOutcomes;
@@ -31,6 +32,7 @@ public static class FeatureEndpoints
         endpoints.MapAdminEndpoints();
         endpoints.MapRemovalEndpoints();
         endpoints.MapPreSprinklerEndpoints();
+        endpoints.MapEarlyProjectsEndpoints();
         return endpoints;
     }
 }

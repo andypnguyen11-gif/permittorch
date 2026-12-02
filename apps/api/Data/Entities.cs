@@ -40,7 +40,8 @@ public class Source
     // hand, never by the seeder.
     public DateTime? RecencyFromFirstSeenSince { get; set; }
     // Fire sources feed the subscriber product. PreSprinkler sources feed the admin-only
-    // pre-sprinkler leads, and each ingestion refuses the other feed's records.
+    // pre-sprinkler leads, EarlyProjects sources the early-project list, and each ingestion
+    // refuses the other feeds' records.
     public SourceFeed Feed { get; set; }
 }
 
@@ -349,6 +350,56 @@ public class PreSprinklerSignal
 {
     public Guid Id { get; set; }
     public Guid LeadId { get; set; }
+    public string SignalType { get; set; } = null!;
+    public string Description { get; set; } = null!;       // never contains a person's name
+    public int Weight { get; set; }
+}
+
+/// <summary>A construction project found before any fire-protection permit exists for it: a
+/// building permit application still in plan review, or a case on a planning body's agenda. Shown
+/// to subscribers in its own list; never enters permits or fire_opportunities.</summary>
+public class EarlyProject
+{
+    public Guid Id { get; set; }
+    public Guid SourceId { get; set; }
+    public Source Source { get; set; } = null!;
+    public string ExternalId { get; set; } = null!;        // scraper recordId; unique with SourceId
+    public EarlyProjectKind Kind { get; set; }
+    public EarlyProjectCaseType CaseType { get; set; }
+    public string? CaseNumber { get; set; }
+    public string Title { get; set; } = null!;
+    public string? Description { get; set; }               // the record's own text
+    public string? Status { get; set; }                    // the publisher's own status words
+    public DateOnly? StatusOn { get; set; }
+    public DateOnly? FiledOn { get; set; }
+    public DateOnly? MeetingOn { get; set; }
+    public string? MeetingBody { get; set; }
+    public string? PropertyUse { get; set; }               // the city's own property class for the parcel
+    public string? Street { get; set; }
+    public string? City { get; set; }
+    public string? State { get; set; }
+    public string? Zip { get; set; }
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
+    public string Parties { get; set; } = "[]";            // jsonb: [{ role, name }] as the record names them
+    public string? RecordUrl { get; set; }
+    public string? DocumentUrl { get; set; }
+    public string? PortalUrl { get; set; }
+    public DateOnly? ActivityOn { get; set; }              // latest of filed, status and meeting dates
+    public int Score { get; set; }                         // 0-100, EarlyProjectScoringEngine
+    public string Reason { get; set; } = "";
+    public EarlyProjectStanding Standing { get; set; }
+    public DateTime FirstSeenAt { get; set; }
+    public DateTime LastSeenAt { get; set; }
+    public DateTime? ScoredAt { get; set; }
+    public Guid? LastRunId { get; set; }
+    public List<EarlyProjectSignal> Signals { get; set; } = new();
+}
+
+public class EarlyProjectSignal
+{
+    public Guid Id { get; set; }
+    public Guid ProjectId { get; set; }
     public string SignalType { get; set; } = null!;
     public string Description { get; set; } = null!;       // never contains a person's name
     public int Weight { get; set; }
