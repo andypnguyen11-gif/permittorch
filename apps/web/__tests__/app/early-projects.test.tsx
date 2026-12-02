@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+import "./dom-cleanup";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+
+vi.mock("next/navigation", () => ({
+  redirect: (p: string) => { throw new Error(`REDIRECT:${p}`); },
+  notFound: () => { throw new Error("NOT_FOUND"); },
+}));
+vi.mock("@/components/app/get-token", () => ({ getApiToken: async () => "mock-token" }));
+
+import * as api from "@/lib/api";
+import EarlyProjectsPage from "@/app/app/early-projects/page";
+import EarlyProjectPage from "@/app/app/early-projects/[id]/page";
+import { buildEarlyProjectsSearch, readEarlyProjectsQuery } from "@/components/app/early-projects/query";
+import { mockEarlyProjects } from "@/lib/fixtures";
+
+beforeAll(() => vi.stubEnv("NEXT_PUBLIC_API_MOCK", "1"));
+
+describe("readEarlyProjectsQuery", () => {
+  it("keeps what the page offers and drops the rest", () => {
+    expect(readEarlyProjectsQuery({ kind: "FIRE", city: " Livonia ", q: "apartments", page: "3" }))
+      .toEqual({ kind: undefined, city: "Livonia", q: "apartments", page: 3 });
+    expect(readEarlyProjectsQuery({ kind: "PLANNING_CASE", page: "abc", q: "" }))
+      .toEqual({ kind: "PLANNING_CASE", city: undefined, q: undefined, page: undefined });
+  });
+
+  it("cuts over-long text so the API never refuses a hand-edited link", () => {
+    const query = readEarlyProjectsQuery({ q: "a".repeat(500), city: "b".repeat(500) });
+    expect(query.q).toHaveLength(200);
+    expect(query.city).toHaveLength(100);
+  });
+
+  it("round-trips through the address bar", () => {
+    expect(buildEarlyProjectsSearch({ kind: "PLANNING_CASE", city: "Livonia", q: "site plan", page: 2 }))
+      .toBe("?kind=PLANNING_CASE&city=Livonia&q=site+plan&page=2");
+    expect(buildEarlyProjectsSearch({ page: 1 })).toBe("");
+  });
+});
+
+describe("Early projects page", () => {
+  it("lists projects with the stage, place and the names the record states", async () => {
+    render(await EarlyProjectsPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByRole("heading", { level: 1, name: "Early projects" })).toBeInTheDocument();
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(mockEarlyProjects.length);
+    const planning = items[1];
+    expect(within(planning).getByText("On the Planning Commission agenda for Dec 8, 2026")).toBeInTheDocument();
+    expect(within(planning).getByText("19900 Test Road, Livonia, MI")).toBeInTheDocument();
+    expect(within(planning).getByText("Applicant: Test Applicant · Owner: Test Towers LLC")).toBeInTheDocument();
+    expect(within(planning).getByRole("link", { name: /Site plan approval/ })).toHaveAttribute("href", "/app/early-projects/ep-2");
+    expect(within(items[0]).getByText("New")).toBeInTheDocument();
+    expect(within(planning).queryByText("New")).not.toBeInTheDocument();
+  });
+
+  it("offers the cities the API reports and sends the filters to the API", async () => {
+    const spy = vi.spyOn(api, "getEarlyProjects");
+    render(await EarlyProjectsPage({ searchParams: Promise.resolve({ city: "Livonia", kind: "PLANNING_CASE" }) }));
+
+    expect(spy).toHaveBeenCalledWith({ kind: "PLANNING_CASE", city: "Livonia", q: undefined, page: undefined }, "mock-token");
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByRole("option", { name: "Livonia (1)" })).toBeInTheDocument();
+    spy.mockRestore();
+  });
+
+  it("says so when nothing matches", async () => {
+    render(await EarlyProjectsPage({ searchParams: Promise.resolve({ q: "zzzz-no-such-project" }) }));
+    expect(screen.getByText("No early projects match these filters.")).toBeInTheDocument();
+  });
+});
+
+describe("Early project detail page", () => {
+  it("shows the record, its named parties, the score signals and safe outbound links", async () => {
+    render(await EarlyProjectPage({ params: Promise.resolve({ id: "ep-2" }) }));
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Site plan approval");
+    expect(screen.getByText("Test Towers LLC")).toBeInTheDocument();
+    expect(screen.getByText("Why this is a 75")).toBeInTheDocument();
+    const record = screen.getByRole("link", { name: /Open the public record/ });
+    expect(record).toHaveAttribute("href", "https://example.gov/event/1");
+    expect(record).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByRole("link", { name: /Open the agenda document/ })).toBeInTheDocument();
+  });
+
+  it("says a record names nobody rather than leaving the card empty", async () => {
+    render(await EarlyProjectPage({ params: Promise.resolve({ id: "ep-1" }) }));
+    expect(screen.getByText("This record names no applicant or owner.")).toBeInTheDocument();
+  });
+
+  it("is not found for an unknown project", async () => {
+    await expect(EarlyProjectPage({ params: Promise.resolve({ id: "nope" }) })).rejects.toThrow("NOT_FOUND");
+  });
+});

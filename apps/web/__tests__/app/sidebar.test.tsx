@@ -10,11 +10,12 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/app/use-api-token", () => ({ useApiToken: () => async () => "tok" }));
 
 describe("Sidebar", () => {
-  it("renders the six member nav items", () => {
+  it("renders the member nav items", () => {
     render(<Sidebar role="MEMBER" />);
-    for (const label of ["Overview", "Leads", "Saved", "Alerts", "Markets", "Account"]) {
+    for (const label of ["Overview", "Leads", "Early projects", "Saved", "Alerts", "Markets", "Account"]) {
       expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
     }
+    expect(screen.getByRole("link", { name: "Early projects" })).toHaveAttribute("href", "/app/early-projects");
   });
 
   it("hides the admin section for MEMBER and ADMIN roles", () => {

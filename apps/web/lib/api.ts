@@ -24,6 +24,7 @@ import type {
   SavedLeadItem,
   SavedLeadStatus, LeadOutcome, LeadOutcomeReport, PermitAgeFilter,
   ScraperRunSummary,
+  EarlyProject, EarlyProjectKind, EarlyProjectsResponse,
 } from "@permittorch/types";
 import { resolveApiBaseUrl } from "@/lib/api-base-url";
 
@@ -388,4 +389,23 @@ export async function exportPreSprinklerCsv(params: PreSprinklerQuery, token: st
     throw new ApiError(message, res.status);
   }
   return { blob: await res.blob(), truncated: res.headers.get("X-Truncated") === "true" };
+}
+
+/** Filters of the early-projects list. The API serves open projects in entitled markets only. */
+export interface EarlyProjectsQuery {
+  market?: string; kind?: EarlyProjectKind; city?: string; q?: string; page?: number; pageSize?: number;
+}
+
+export async function getEarlyProjects(params: EarlyProjectsQuery, token: string): Promise<EarlyProjectsResponse> {
+  if (isMock()) return (await fixtures()).getEarlyProjects(params);
+  const qs = buildQuery({
+    market: params.market, kind: params.kind, city: params.city, q: params.q,
+    page: params.page, pageSize: params.pageSize,
+  });
+  return apiFetch<EarlyProjectsResponse>(`/api/early-projects${qs}`, {}, token);
+}
+
+export async function getEarlyProject(id: string, token: string): Promise<EarlyProject> {
+  if (isMock()) return (await fixtures()).getEarlyProject(id);
+  return apiFetch<EarlyProject>(`/api/early-projects/${encodeURIComponent(id)}`, {}, token);
 }

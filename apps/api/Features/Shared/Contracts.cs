@@ -19,7 +19,10 @@ public sealed record LeadSummaryDto(
     FireCategory Category, string? PermitType, PermitStatusKind Status,
     DateTime? FiledDate, decimal? EstimatedValue, string Reason, bool IsNew,
     ContractorStatus? ContractorStatus,
-    DateTime? FirstSeenAt = null, LeadOutcomeKind? MyOutcome = null);
+    DateTime? FirstSeenAt = null, LeadOutcomeKind? MyOutcome = null,
+    // For a source with no filing date (Detroit publishes only the issue date), so the list can
+    // still show a date and say which one it is.
+    DateTime? IssuedDate = null);
 
 // LeadsResponse extends Paged<LeadSummary> with freshness (master §7)
 public sealed record LeadsResponseDto(
