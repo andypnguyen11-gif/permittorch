@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using PermitTorch.Api.Data;
 using PermitTorch.Api.Features.Auth;
+using PermitTorch.Api.Features.EarlyProjects;
 using PermitTorch.Api.Features.Leads;
 
 namespace PermitTorch.Api.Features.EmailDigests;
@@ -97,10 +98,11 @@ public sealed class DigestService(
             .Take(10)
             .Select(o => new DigestLead(o.LeadScore, o.Category, o.Permit.Description,
                 o.Permit.PermitType, o.Permit.City, o.Permit.State, o.Permit.FiledDate,
-                o.Permit.EstimatedValue, o.Permit.Source.Market.Name))
+                o.Permit.EstimatedValue, o.Permit.Source.Market.Name, o.Permit.IssuedDate))
             .ToListAsync(ct);
+        var projects = await NewEarlyProjectsAsync(marketIds, since, nowUtc, ct);
 
-        if (leads.Count == 0)
+        if (leads.Count == 0 && projects.Count == 0)
         {
             logger.LogInformation("No new digest leads for user {UserId}; skipping send", user.Id);
             preference.LastSentAt = nowUtc;
@@ -108,18 +110,40 @@ public sealed class DigestService(
             return;
         }
 
-        var marketNames = leads.Select(l => l.MarketName).Distinct().ToList();
+        var marketNames = leads.Select(l => l.MarketName).Concat(projects.Select(p => p.MarketName)).Distinct().ToList();
         var unsubscribeUrl = unsubscribe.BuildUrl(UnsubscribeTokens.SubscriberKind, user.Id);
         await email.SendAsync(new EmailMessage(
             user.Email,
-            DigestEmailBuilder.Subject(leads.Count, marketNames.Count == 1 ? marketNames[0] : null),
-            DigestEmailBuilder.BuildHtml(leads, options.Value.WebOrigin, unsubscribeUrl),
+            DigestEmailBuilder.Subject(leads.Count, projects.Count, marketNames.Count == 1 ? marketNames[0] : null),
+            DigestEmailBuilder.BuildHtml(leads, projects, options.Value.WebOrigin, unsubscribeUrl),
             SubscriberIdempotencyKey(user.Id, scheduledInstant),
             unsubscribeUrl), ct);
 
         // The email is out: persist progress even if the sweep is being cancelled.
         preference.LastSentAt = nowUtc;
         await db.SaveChangesAsync(CancellationToken.None);
+    }
+
+    /// <summary>Early projects first seen since the last digest, in the digest's markets: open ones
+    /// only, best score first, at most 10. Same entitlement wall as the early-projects list.</summary>
+    private async Task<IReadOnlyList<DigestProject>> NewEarlyProjectsAsync(IReadOnlyList<Guid> marketIds,
+        DateTime since, DateTime nowUtc, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(nowUtc);
+        var rows = await EarlyProjectsEndpoints.Order(
+                EarlyProjectsEndpoints.ForEntitledMarkets(db, marketIds).Where(p => p.FirstSeenAt > since))
+            .Take(10)
+            .Select(p => new
+            {
+                p.Score, p.Kind, p.Status, p.MeetingOn, p.MeetingBody, p.Title, p.Street, p.City, p.State,
+                p.Parties, MarketName = p.Source.Market.Name,
+            })
+            .ToListAsync(ct);
+        return rows.Select(p => new DigestProject(p.Score,
+                EarlyProjectLabels.Stage(p.Kind, p.Status, p.MeetingOn, p.MeetingBody, today), p.Title,
+                p.Street, p.City, p.State,
+                EarlyProjectRecord.ReadParties(p.Parties).Select(x => x.Name).ToList(), p.MarketName))
+            .ToList();
     }
 
     /// <summary>The markets a subscriber digest covers: the user's chosen markets that they are
@@ -171,7 +195,7 @@ public sealed class DigestService(
             .Take(5)
             .Select(o => new DigestLead(o.LeadScore, o.Category, o.Permit.Description,
                 o.Permit.PermitType, o.Permit.City, o.Permit.State, o.Permit.FiledDate,
-                o.Permit.EstimatedValue, o.Permit.Source.Market.Name))
+                o.Permit.EstimatedValue, o.Permit.Source.Market.Name, o.Permit.IssuedDate))
             .ToListAsync(ct);
 
         if (leads.Count == 0)
