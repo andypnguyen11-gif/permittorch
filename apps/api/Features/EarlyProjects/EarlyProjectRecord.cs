@@ -6,22 +6,29 @@ using PermitTorch.Api.Infrastructure.EarlyProjects;
 
 namespace PermitTorch.Api.Features.EarlyProjects;
 
-/// <summary>A party as the record itself names it. The one exception is <see cref="Taxpayer"/>:
-/// the taxpayer of record on the city's parcel file for the project's parcel (owner decision,
-/// 2026-12-02). It is a different public record and is always labelled as such, never as the
-/// applicant or owner the record names.</summary>
-/// <param name="SourceUrl">Where the name is stated when that is not the project's own record:
-/// the parcel record, for a taxpayer.</param>
-public sealed record EarlyProjectParty(string Role, string Name, string? SourceUrl = null)
+/// <summary>A party as the record itself names it. Two roles come from a different public record
+/// of the same city, joined on the project's parcel (owner decisions, 2026-12-02), and are always
+/// labelled as such: <see cref="Taxpayer"/>, the taxpayer on the parcel file, and
+/// <see cref="Contractor"/>, the contractor named on a trade permit issued at the parcel.</summary>
+/// <param name="SourceUrl">The parcel or permit record that states a taxpayer's or contractor's name.</param>
+/// <param name="Note">For a contractor, the permit that names them.</param>
+public sealed record EarlyProjectParty(string Role, string Name, string? SourceUrl = null, string? Note = null)
 {
     public const string Applicant = "applicant";
     public const string Owner = "owner";
     public const string Other = "other";
     public const string Taxpayer = "taxpayer";
+    public const string Contractor = "contractor";
 
     /// <summary>True when the project's own record states this name.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool OnRecord => Role != Taxpayer;
+    public bool OnRecord => Role is not (Taxpayer or Contractor);
+
+    /// <summary>True for a contractor named on a fire permit. The note opens with the city's own
+    /// permit type ("Fire Alarm Permit FA2026-…").</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsFirePermitContractor =>
+        Role == Contractor && Note is not null && Note.StartsWith("Fire", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>A dataset item, checked and in the stored project's terms. Null fields mean the
@@ -36,6 +43,7 @@ public sealed record EarlyProjectRecord(
     public const int MaxTitle = 200;
     public const int MaxDescription = 4000;
     public const int MaxParties = 8;
+    public const int MaxNote = 200;
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -60,8 +68,9 @@ public sealed record EarlyProjectRecord(
 
         var parties = (raw.Parties ?? [])
             .Where(p => p is not null && Clean(p.Name) is { Length: <= 200 })
-            .Select(p => new EarlyProjectParty(ParseRole(p.Role), Clean(p.Name)!, Url(p.SourceUrl)))
-            .DistinctBy(p => (p.Role, p.Name))
+            .Select(p => new EarlyProjectParty(ParseRole(p.Role), Clean(p.Name)!, Url(p.SourceUrl),
+                Clean(p.Note) is { } note ? (note.Length > MaxNote ? note[..MaxNote] : note) : null))
+            .DistinctBy(p => (p.Role, p.Name, p.Note))
             .Take(MaxParties)
             .ToList();
 
@@ -116,6 +125,7 @@ public sealed record EarlyProjectRecord(
         EarlyProjectParty.Applicant => EarlyProjectParty.Applicant,
         EarlyProjectParty.Owner => EarlyProjectParty.Owner,
         EarlyProjectParty.Taxpayer => EarlyProjectParty.Taxpayer,
+        EarlyProjectParty.Contractor => EarlyProjectParty.Contractor,
         _ => EarlyProjectParty.Other,
     };
 

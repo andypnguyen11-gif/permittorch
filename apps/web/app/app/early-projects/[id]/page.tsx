@@ -89,11 +89,14 @@ export default async function EarlyProjectPage({ params }: { params: Promise<{ i
             ) : (
               <ul className="space-y-2">
                 {project.parties.map((party) => (
-                  <li key={`${party.role}:${party.name}`} className="flex items-baseline justify-between gap-4 text-sm">
-                    <span className="font-medium text-stone-900">{party.name}</span>
-                    <span className="flex items-baseline gap-3 text-stone-500">
+                  <li key={`${party.role}:${party.name}:${party.note ?? ""}`} className="flex items-baseline justify-between gap-4 text-sm">
+                    <span>
+                      <span className="font-medium text-stone-900">{party.name}</span>
+                      {party.note && <span className="block text-xs text-stone-500">{party.note}</span>}
+                    </span>
+                    <span className="flex shrink-0 items-baseline gap-3 text-stone-500">
                       {partyRoleLabel(party.role)}
-                      <RecordLink href={party.sourceUrl ?? null} label="Open the parcel record" />
+                      <RecordLink href={party.sourceUrl ?? null} label={party.role === "contractor" ? "Open the permit" : "Open the parcel record"} />
                     </span>
                   </li>
                 ))}
@@ -102,6 +105,11 @@ export default async function EarlyProjectPage({ params }: { params: Promise<{ i
             {project.parties.some((party) => party.role === "taxpayer") && (
               <p className="mt-3 text-xs text-stone-500">
                 The parcel taxpayer is the name on the city&apos;s parcel file for this address. The application itself names no one, and the taxpayer may not be the party behind the project.
+              </p>
+            )}
+            {project.parties.some((party) => party.role === "contractor") && (
+              <p className="mt-3 text-xs text-stone-500">
+                A trade permit contractor is named on an electrical, mechanical, plumbing or fire alarm permit issued at this address in the last year. That permit may be for a different job at the address.
               </p>
             )}
             <p className="mt-3 text-xs text-stone-500">Names are shown as the public record prints them. These records carry no phone or email.</p>

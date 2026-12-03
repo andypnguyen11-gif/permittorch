@@ -401,6 +401,9 @@ the digest. They never enter the fire-permit tables.
   Detroit building applications: the taxpayer name from the city's parcel file for the application's
   parcel (owner decision, 2026-12-02). It is shown as "Parcel taxpayer", earns no score points, and
   the taxpayer's mailing address is never read.
+  Role `contractor` is the same kind of exception: the contractor named on an electrical,
+  mechanical, plumbing or fire alarm permit Detroit issued at the parcel in the last year, shown as
+  "Trade permit contractor" with the permit that names them. It earns no score points either.
 - **How to reach them:** the detail page lists lookups the subscriber opens themselves (a web search
   for each name, the state business registry, the agenda document, the owner of the address, the
   planning office). `EarlyProjectLookups` builds the links; PermitTorch fetches and stores none of

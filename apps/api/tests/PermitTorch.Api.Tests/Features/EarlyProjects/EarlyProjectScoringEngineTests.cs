@@ -145,6 +145,35 @@ public class EarlyProjectScoringEngineTests
     }
 
     [Fact]
+    public void A_contractor_on_a_trade_permit_at_the_address_raises_the_score()
+    {
+        const string text = "Interior alterations to existing office to Code per plans";
+        var bare = Engine.Score(Application(text), Today);
+        var withElectrician = Engine.Score(Application(text,
+            parties: """[{"role":"contractor","name":"Test Electric Inc","note":"Electrical Permit ELE-1, issued 2026-10-06"}]"""), Today);
+
+        var signal = Assert.Single(withElectrician.Signals, s => s.SignalType == EarlyProjectSignals.TradeContractorNamed);
+        Assert.Equal(10, signal.Weight);
+        Assert.DoesNotContain("Test Electric", signal.Description);
+        Assert.DoesNotContain(EarlyProjectSignals.PartyNamed, Types(withElectrician));
+        Assert.Equal(bare.Score + 10, withElectrician.Score);
+    }
+
+    [Fact]
+    public void A_fire_alarm_permit_already_at_the_address_lowers_the_score_whoever_else_is_named()
+    {
+        const string text = "Interior alterations to existing office to Code per plans";
+        var bare = Engine.Score(Application(text), Today);
+        var withFireAlarm = Engine.Score(Application(text,
+            parties: """[{"role":"contractor","name":"Test Electric Inc","note":"Electrical Permit ELE-1, issued 2026-10-06"},{"role":"contractor","name":"Test Alarm Co","note":"Fire Alarm Permit FA-2, issued 2026-11-01"}]"""), Today);
+
+        Assert.Contains(EarlyProjectSignals.FirePermitAtAddress, Types(withFireAlarm));
+        Assert.DoesNotContain(EarlyProjectSignals.TradeContractorNamed, Types(withFireAlarm));
+        Assert.Equal(bare.Score - 15, withFireAlarm.Score);
+        Assert.Equal(bare.Standing, withFireAlarm.Standing);
+    }
+
+    [Fact]
     public void A_site_plan_with_an_upcoming_meeting_and_a_named_applicant()
     {
         var score = Engine.Score(Case(

@@ -182,8 +182,9 @@ export interface PreSprinklerMarket { slug: string; name: string; }
 export type EarlyProjectKind = "BUILDING_APPLICATION" | "PLANNING_CASE";
 /** A name the public record itself states. These records carry no phone or email. */
 // role: applicant | owner | other as the record names them; taxpayer = the city parcel file's taxpayer for the address.
-// sourceUrl: the parcel record that states a taxpayer's name.
-export interface EarlyProjectParty { role: string; name: string; sourceUrl?: string | null; }
+// contractor = named on a trade permit issued at the address; note says which permit.
+// sourceUrl: the parcel or permit record that states a taxpayer's or contractor's name.
+export interface EarlyProjectParty { role: string; name: string; sourceUrl?: string | null; note?: string | null; }
 export interface EarlyProject {
   id: string; marketSlug: string; marketName: string; sourceName: string;
   kind: EarlyProjectKind; kindLabel: string; caseType: string; caseTypeLabel: string;

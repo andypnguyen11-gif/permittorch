@@ -87,7 +87,7 @@ public class DigestEarlyProjectsTests(ApiFactory factory)
     {
         var (user, _, early) = await SeedSubscriberAsync(withFireLead: false);
         var project = Project(early, "BLD-TAXPAYER", 70, Now.AddHours(-2));
-        project.Parties = """[{"role":"taxpayer","name":"TEST HOLDINGS LLC"}]""";
+        project.Parties = """[{"role":"taxpayer","name":"TEST HOLDINGS LLC"},{"role":"contractor","name":"Test Electric Inc"}]""";
         await factory.SeedAsync(db => db.Add(project));
 
         var resend = await RunOnceAsync();
@@ -95,6 +95,7 @@ public class DigestEarlyProjectsTests(ApiFactory factory)
         var sent = Assert.Single(resend.Sent, s => s.To == user.Email);
         Assert.Contains("Taxpayer on the city parcel file: TEST HOLDINGS LLC", sent.Html);
         Assert.DoesNotContain("Named on the record", sent.Html);
+        Assert.DoesNotContain("Test Electric Inc", sent.Html);
     }
 
     [Fact]

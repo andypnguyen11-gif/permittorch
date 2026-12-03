@@ -64,6 +64,29 @@ public class EarlyProjectLookupsTests
     }
 
     [Fact]
+    public void A_trade_permit_contractor_is_searched_once_after_the_taxpayer_with_its_own_caveat()
+    {
+        var lookups = EarlyProjectLookups.For(Project(EarlyProjectKind.BuildingApplication,
+            """[{"role":"contractor","name":"Test Electric Inc","note":"Electrical Permit ELE-1"},{"role":"contractor","name":"Test Electric Inc","note":"Fire Alarm Permit FA-2"},{"role":"taxpayer","name":"TEST HOLDINGS LLC"}]"""), Today);
+
+        Assert.Equal(
+        [
+            "Search the web for TEST HOLDINGS LLC",
+            "Search the web for Test Electric Inc",
+            "Look a company up in the Michigan business registry",
+            "See what is at 100 Test St",
+        ], lookups.Select(l => l.Label));
+        Assert.Contains("may be for a different job", lookups[1].Hint);
+    }
+
+    [Fact]
+    public void A_contractor_alone_still_leaves_the_owner_search()
+    {
+        Assert.Contains("Search for the owner of 100 Test St", Labels(Project(EarlyProjectKind.BuildingApplication,
+            """[{"role":"contractor","name":"Test Electric Inc"}]""")));
+    }
+
+    [Fact]
     public void A_record_with_no_name_still_gets_the_address_lookups()
     {
         Assert.Equal(["Search for the owner of 100 Test St", "See what is at 100 Test St"],
@@ -95,9 +118,12 @@ public class EarlyProjectLookupsTests
             """[{"role":"taxpayer","name":"T"},{"role":"applicant","name":"A"},{"role":"owner","name":"B"},{"role":"other","name":"C"}]""",
             state: "OH"), Today);
 
-        // Names the record states come before the parcel taxpayer, and only three are offered.
-        Assert.Equal(["Search the web for A", "Search the web for B", "Search the web for C"],
-            lookups.Take(3).Select(l => l.Label));
-        Assert.Equal("https://businesssearch.ohiosos.gov/", lookups[3].Url);
+        // Names the record states come before the parcel taxpayer.
+        Assert.Equal(["Search the web for A", "Search the web for B", "Search the web for C", "Search the web for T"],
+            lookups.Take(4).Select(l => l.Label));
+        Assert.Equal("https://businesssearch.ohiosos.gov/", lookups[4].Url);
+        Assert.Equal(EarlyProjectLookups.MaxNames, EarlyProjectLookups.For(Project(EarlyProjectKind.BuildingApplication,
+            """[{"role":"other","name":"A"},{"role":"other","name":"B"},{"role":"other","name":"C"},{"role":"other","name":"D"},{"role":"other","name":"E"},{"role":"other","name":"F"}]""",
+            street: null, state: "XX"), Today).Count);
     }
 }

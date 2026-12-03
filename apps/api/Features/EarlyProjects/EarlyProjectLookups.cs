@@ -8,7 +8,7 @@ namespace PermitTorch.Api.Features.EarlyProjects;
 /// Nothing is fetched, stored or looked up by PermitTorch.</summary>
 public static class EarlyProjectLookups
 {
-    public const int MaxNames = 3;
+    public const int MaxNames = 5;
 
     // The public business-entity search of each state the feed covers. Neither accepts a
     // prefilled name, so the link opens the search page.
@@ -23,15 +23,19 @@ public static class EarlyProjectLookups
         var city = project.City ?? project.Source.City;
         var state = project.State ?? project.Source.State;
         var place = string.Join(" ", new[] { city, state }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        // Names the record states first, then the parcel taxpayer, then trade-permit contractors.
         var parties = EarlyProjectRecord.ReadParties(project.Parties)
-            .OrderBy(p => p.OnRecord ? 0 : 1).Take(MaxNames).ToList();
+            .OrderBy(p => p.OnRecord ? 0 : p.Role == EarlyProjectParty.Taxpayer ? 1 : 2)
+            .DistinctBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Take(MaxNames).ToList();
         var lookups = new List<EarlyProjectLookupDto>();
 
         foreach (var party in parties)
             lookups.Add(new($"Search the web for {party.Name}", WebSearch($"\"{party.Name}\" {place}"),
                 party.OnRecord
                     ? "A company's or organization's website or business listing usually gives a phone and email."
-                    : "This is the name on the parcel file. It may be a holding company rather than the party behind the project."));
+                    : party.Role == EarlyProjectParty.Contractor
+                        ? "Named on a trade permit issued at this address in the last year. That permit may be for a different job there."
+                        : "This is the name on the parcel file. It may be a holding company rather than the party behind the project."));
 
         if (parties.Count > 0 && state is not null && Registries.TryGetValue(state, out var registry))
             lookups.Add(new($"Look a company up in the {registry.Name} business registry", registry.Url,
@@ -43,7 +47,7 @@ public static class EarlyProjectLookups
 
         if (!string.IsNullOrWhiteSpace(project.Street))
         {
-            if (parties.All(p => p.OnRecord))
+            if (parties.All(p => p.Role != EarlyProjectParty.Taxpayer))
                 lookups.Add(new($"Search for the owner of {project.Street}",
                     WebSearch($"\"{project.Street}\" {place} property owner assessor"),
                     "The city or county assessor's record names the owner, who may not be the applicant."));

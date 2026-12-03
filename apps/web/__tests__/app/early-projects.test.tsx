@@ -50,7 +50,7 @@ describe("Early projects page", () => {
     expect(within(planning).getByText("19900 Test Road, Livonia, MI")).toBeInTheDocument();
     expect(within(planning).getByText("Applicant: Test Applicant · Owner: Test Towers LLC")).toBeInTheDocument();
     expect(within(planning).getByRole("link", { name: /Site plan approval/ })).toHaveAttribute("href", "/app/early-projects/ep-2");
-    expect(within(items[2]).getByText("Parcel taxpayer: TEST HOLDINGS LLC")).toBeInTheDocument();
+    expect(within(items[2]).getByText("Parcel taxpayer: TEST HOLDINGS LLC · Trade permit contractor: Test Electric Inc")).toBeInTheDocument();
     expect(within(items[0]).getByText("New")).toBeInTheDocument();
     expect(within(planning).queryByText("New")).not.toBeInTheDocument();
   });
@@ -98,6 +98,10 @@ describe("Early project detail page", () => {
     expect(parcel).toHaveAttribute("href", "https://example.gov/parcel/1");
     expect(parcel).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText(/The application itself names no one/)).toBeInTheDocument();
+    expect(screen.getByText("Test Electric Inc")).toBeInTheDocument();
+    expect(screen.getByText("Electrical Permit ELE2026-00002, issued 2026-10-06")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Open the permit/ })).toHaveAttribute("href", "https://example.gov/permit/ELE-1");
+    expect(screen.getByText(/may be for a different job at the address/)).toBeInTheDocument();
   });
 
   it("lists the contact lookups as safe outbound links with their hints", async () => {
