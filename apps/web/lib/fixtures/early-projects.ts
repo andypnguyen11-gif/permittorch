@@ -28,6 +28,11 @@ export const mockEarlyProjects: EarlyProject[] = [
     recordUrl: "https://example.gov/event/1", documentUrl: "https://example.gov/agenda/1.pdf",
     score: 75, reason: "On the Planning Commission agenda for Dec 8, 2026.", isNew: false,
   },
+  {
+    ...base, id: "ep-3", caseNumber: "BLD2026-00003", title: "Construct new three-story mixed-use building",
+    description: "Construct new three-story mixed-use building", street: "300 Test Ave", isNew: false, score: 60,
+    parties: [{ role: "taxpayer", name: "TEST HOLDINGS LLC" }],
+  },
 ];
 
 export const mockEarlyProjectSignals = [

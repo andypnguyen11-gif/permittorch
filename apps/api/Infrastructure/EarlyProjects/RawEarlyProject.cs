@@ -50,7 +50,7 @@ public sealed record RawEarlyProjectJurisdiction
 
 public sealed record RawEarlyProjectParty
 {
-    public string? Role { get; init; }                     // applicant | owner | other
+    public string? Role { get; init; }                     // applicant | owner | other | taxpayer
     public string? Name { get; init; }
 }
 

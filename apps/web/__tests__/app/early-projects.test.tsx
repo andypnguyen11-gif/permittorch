@@ -50,6 +50,7 @@ describe("Early projects page", () => {
     expect(within(planning).getByText("19900 Test Road, Livonia, MI")).toBeInTheDocument();
     expect(within(planning).getByText("Applicant: Test Applicant · Owner: Test Towers LLC")).toBeInTheDocument();
     expect(within(planning).getByRole("link", { name: /Site plan approval/ })).toHaveAttribute("href", "/app/early-projects/ep-2");
+    expect(within(items[2]).getByText("Parcel taxpayer: TEST HOLDINGS LLC")).toBeInTheDocument();
     expect(within(items[0]).getByText("New")).toBeInTheDocument();
     expect(within(planning).queryByText("New")).not.toBeInTheDocument();
   });
@@ -86,6 +87,13 @@ describe("Early project detail page", () => {
   it("says a record names nobody rather than leaving the card empty", async () => {
     render(await EarlyProjectPage({ params: Promise.resolve({ id: "ep-1" }) }));
     expect(screen.getByText("This record names no applicant or owner.")).toBeInTheDocument();
+  });
+
+  it("labels a parcel taxpayer as that and says the application names no one", async () => {
+    render(await EarlyProjectPage({ params: Promise.resolve({ id: "ep-3" }) }));
+    expect(screen.getByText("TEST HOLDINGS LLC")).toBeInTheDocument();
+    expect(screen.getByText("Parcel taxpayer")).toBeInTheDocument();
+    expect(screen.getByText(/The application itself names no one/)).toBeInTheDocument();
   });
 
   it("is not found for an unknown project", async () => {

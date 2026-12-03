@@ -142,7 +142,8 @@ public sealed class DigestService(
         return rows.Select(p => new DigestProject(p.Score,
                 EarlyProjectLabels.Stage(p.Kind, p.Status, p.MeetingOn, p.MeetingBody, today), p.Title,
                 p.Street, p.City, p.State,
-                EarlyProjectRecord.ReadParties(p.Parties).Select(x => x.Name).ToList(), p.MarketName))
+                EarlyProjectRecord.ReadParties(p.Parties).Where(x => x.OnRecord).Select(x => x.Name).ToList(), p.MarketName,
+                EarlyProjectRecord.ReadParties(p.Parties).Where(x => !x.OnRecord).Select(x => x.Name).ToList()))
             .ToList();
     }
 

@@ -35,6 +35,21 @@ public class EarlyProjectRecordTests
     }
 
     [Fact]
+    public void A_parcel_taxpayer_keeps_its_own_role_and_an_unknown_role_becomes_other()
+    {
+        var record = EarlyProjectRecord.From(Application("s", "1", parties:
+        [
+            new RawEarlyProjectParty { Role = "Taxpayer", Name = "TEST HOLDINGS LLC" },
+            new RawEarlyProjectParty { Role = "architect", Name = "Test Architects" },
+        ]), out _);
+
+        Assert.Equal([new EarlyProjectParty("taxpayer", "TEST HOLDINGS LLC"), new EarlyProjectParty("other", "Test Architects")],
+            record!.Parties);
+        Assert.False(record.Parties[0].OnRecord);
+        Assert.True(record.Parties[1].OnRecord);
+    }
+
+    [Fact]
     public void Missing_ids_or_title_are_refused_with_a_reason()
     {
         Assert.Null(EarlyProjectRecord.From(Application("s", "1") with { SourceId = null }, out var noSource));

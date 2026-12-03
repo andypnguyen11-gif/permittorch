@@ -133,6 +133,18 @@ public class EarlyProjectScoringEngineTests
     }
 
     [Fact]
+    public void A_parcel_taxpayer_is_not_a_name_on_the_record_and_earns_no_points()
+    {
+        const string text = "Change of use from retail to restaurant with interior build-out";
+        var bare = Engine.Score(Application(text, caseType: EarlyProjectCaseType.ChangeOfUse), Today);
+        var withTaxpayer = Engine.Score(Application(text, caseType: EarlyProjectCaseType.ChangeOfUse,
+            parties: """[{"role":"taxpayer","name":"TEST HOLDINGS LLC"}]"""), Today);
+
+        Assert.DoesNotContain(EarlyProjectSignals.PartyNamed, Types(withTaxpayer));
+        Assert.Equal(bare.Score, withTaxpayer.Score);
+    }
+
+    [Fact]
     public void A_site_plan_with_an_upcoming_meeting_and_a_named_applicant()
     {
         var score = Engine.Score(Case(

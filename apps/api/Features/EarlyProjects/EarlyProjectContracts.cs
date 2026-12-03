@@ -3,7 +3,8 @@ using PermitTorch.Api.Data;
 namespace PermitTorch.Api.Features.EarlyProjects;
 
 // Subscriber wire shapes. Labels are worked out here, so the web app holds no rule about them.
-// A party is a name the record itself states; no phone or email exists for these records.
+// A party is a name the record itself states, or (role "taxpayer") the taxpayer on the city's
+// parcel file for the project's parcel; no phone or email exists for these records.
 public sealed record EarlyProjectPartyDto(string Role, string Name);
 
 public sealed record EarlyProjectSignalDto(string SignalType, string Description, int Weight);

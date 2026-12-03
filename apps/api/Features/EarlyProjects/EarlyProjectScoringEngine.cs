@@ -72,7 +72,7 @@ public sealed class EarlyProjectScoringEngine(EarlyProjectScoringOptions options
                 Add(EarlyProjectSignals.Fresh, $"Filed or updated within the last {options.FreshDays} days");
         }
 
-        if (EarlyProjectRecord.ReadParties(project.Parties).Count > 0)
+        if (EarlyProjectRecord.ReadParties(project.Parties).Any(p => p.OnRecord))
             Add(EarlyProjectSignals.PartyNamed, "The record names the applicant or owner");
 
         var occupancy = reading.NamesOccupancy;
