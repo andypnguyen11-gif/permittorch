@@ -37,6 +37,10 @@ public class BusinessNamesTests
 
 public class BusinessLookupBudgetTests
 {
+    [Fact]
+    public void The_default_limit_cannot_exceed_the_free_monthly_allowance() =>
+        Assert.True(BusinessLookupBudget.DefaultDailyLimit * 31 <= 1000);
+
     private sealed class Clock : TimeProvider
     {
         public DateTimeOffset Now;

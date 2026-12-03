@@ -387,7 +387,7 @@ Order:
 
 ## Early projects
 
-**Business phone lookup.** Set `GOOGLE_PLACES_API_KEY` on the api service (a Google Cloud key restricted to Places API (New)) to offer "Find business phone" beside company names. Without it the button is not shown. Each click is one paid Text Search request; `BusinessListings__DailyLimit` (default 150) caps the day's total. A person's name is never looked up and nothing is stored.
+**Business phone lookup.** Set `GOOGLE_PLACES_API_KEY` on the api service (a Google Cloud key restricted to Places API (New)) to offer "Find business phone" beside company names. Without it the button is not shown. Each click is one paid Text Search request; `BusinessListings__DailyLimit` (default 30, so at most 930 a month, inside Google's 1,000 free Enterprise requests) caps the day's total. Also set a per-day request quota on the API in Google Cloud as a hard stop, and restrict the key to Places API (New). A person's name is never looked up and nothing is stored.
  (subscribers)
 
 Projects found before any fire-protection permit: Detroit building applications still in plan review
