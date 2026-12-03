@@ -195,7 +195,10 @@ export interface EarlyProject {
   score: number; reason: string; isNew: boolean; firstSeenAt: string; lastSeenAt: string;
   /** Only on the detail response. */
   signals: LeadSignal[] | null;
+  /** Only on the detail response: places the subscriber can look for a contact themselves. */
+  lookups?: EarlyProjectLookup[] | null;
 }
+export interface EarlyProjectLookup { label: string; url: string; hint: string; }
 export interface EarlyProjectCity { city: string; state: string | null; count: number; }
 /** `lastCheckedAt`: the latest successful read of any early-project source in view (ISO). */
 export interface EarlyProjectsResponse extends Paged<EarlyProject> {

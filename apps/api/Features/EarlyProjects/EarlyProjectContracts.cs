@@ -7,6 +7,9 @@ namespace PermitTorch.Api.Features.EarlyProjects;
 // parcel file for the project's parcel; no phone or email exists for these records.
 public sealed record EarlyProjectPartyDto(string Role, string Name);
 
+// A place the subscriber can look for a contact themselves; PermitTorch fetches none of them.
+public sealed record EarlyProjectLookupDto(string Label, string Url, string Hint);
+
 public sealed record EarlyProjectSignalDto(string SignalType, string Description, int Weight);
 
 public sealed record EarlyProjectDto(
@@ -18,7 +21,8 @@ public sealed record EarlyProjectDto(
     IReadOnlyList<EarlyProjectPartyDto> Parties,
     string? RecordUrl, string? DocumentUrl, string? PortalUrl,
     int Score, string Reason, bool IsNew, DateTime FirstSeenAt, DateTime LastSeenAt,
-    IReadOnlyList<EarlyProjectSignalDto>? Signals = null);
+    IReadOnlyList<EarlyProjectSignalDto>? Signals = null,
+    IReadOnlyList<EarlyProjectLookupDto>? Lookups = null);
 
 public sealed record EarlyProjectCityDto(string City, string? State, int Count);
 

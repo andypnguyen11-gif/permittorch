@@ -164,7 +164,8 @@ public static class EarlyProjectsEndpoints
             withSignals
                 ? p.Signals.OrderByDescending(s => s.Weight).ThenBy(s => s.SignalType, StringComparer.Ordinal)
                     .Select(s => new EarlyProjectSignalDto(s.SignalType, s.Description, s.Weight)).ToList()
-                : null);
+                : null,
+            withSignals ? EarlyProjectLookups.For(p, today) : null);
     }
 
     // The user's text is matched literally: % and _ are not wildcards.

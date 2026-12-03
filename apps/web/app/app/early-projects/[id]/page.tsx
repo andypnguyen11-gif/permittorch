@@ -103,6 +103,19 @@ export default async function EarlyProjectPage({ params }: { params: Promise<{ i
             )}
             <p className="mt-3 text-xs text-stone-500">Names are shown as the public record prints them. These records carry no phone or email.</p>
           </SectionCard>
+          {project.lookups && project.lookups.length > 0 && (
+            <SectionCard title="How to reach them">
+              <ul className="space-y-3">
+                {project.lookups.map((lookup) => (
+                  <li key={`${lookup.label}:${lookup.url}`} className="text-sm">
+                    <RecordLink href={lookup.url} label={lookup.label} />
+                    <p className="mt-0.5 text-xs text-stone-500">{lookup.hint}</p>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs text-stone-500">These open public lookups in a new tab. PermitTorch does not check or store what they show.</p>
+            </SectionCard>
+          )}
         </div>
         <div className="space-y-6">
           <SignalList score={project.score} signals={project.signals ?? []} />
