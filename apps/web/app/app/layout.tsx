@@ -10,6 +10,7 @@ import { SessionRecoveryCard, UnavailableCard } from "@/components/app/session-r
 import { Sidebar } from "@/components/app/sidebar";
 import { TermsGate } from "@/components/app/terms-gate";
 import { TopBar } from "@/components/app/top-bar";
+import { VerifyEmailBanner } from "@/components/app/verify-email-banner";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -76,7 +77,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <TopBar markets={markets} email={me.email} role={me.role} plan={me.plan} freeAccess={me.freeAccess} />
           </Suspense>
           <main id="main" className="flex-1 overflow-y-auto">
-            <div className="mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">{children}</div>
+            <div className="mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
+              {me.emailVerified === false && <VerifyEmailBanner />}
+              {children}
+            </div>
           </main>
         </div>
         <Toaster theme="light" richColors closeButton position="top-right" />

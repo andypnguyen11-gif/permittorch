@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { Loader2 } from "lucide-react";
 import {
-  GoogleAuthProvider, createUserWithEmailAndPassword, getAdditionalUserInfo, signInWithPopup,
+  GoogleAuthProvider, createUserWithEmailAndPassword, getAdditionalUserInfo, sendEmailVerification, signInWithPopup,
 } from "firebase/auth";
 import { track } from "@/lib/analytics";
 import { firebaseAuth } from "@/lib/firebase/client";
@@ -41,6 +41,9 @@ export function SignupForm() {
     setFormError(null);
     try {
       const credential = await createUserWithEmailAndPassword(firebaseAuth, email, password);
+      // Digests go only to a verified address. A failed send must not block sign-up: the app
+      // shows a banner with a resend button until the address is confirmed.
+      try { await sendEmailVerification(credential.user); } catch { /* the banner offers a resend */ }
       await finish(await credential.user.getIdToken(), true);
     } catch (err) {
       setFormError(authErrorMessage(err));

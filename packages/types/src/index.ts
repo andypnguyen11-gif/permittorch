@@ -104,6 +104,8 @@ export interface AccountMe {
   organizationName: string; plan: PlanTier | null; digestFrequency: DigestFrequency;
   /** A Stripe subscription still exists (incl. unpaid/paused/incomplete): use the billing portal, not checkout. */
   hasLiveSubscription: boolean;
+  /** False while the account has no verified email on file: no digest can reach it. */
+  emailVerified?: boolean;
   /** False until the user agrees to the current terms. The API serves no leads before that. */
   termsAccepted: boolean;
   /** PermitTorch is free during the pilot: every active market and feature, no upgrade or checkout. */

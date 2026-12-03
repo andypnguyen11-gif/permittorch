@@ -81,6 +81,9 @@ public sealed class DigestService(
 
         var user = await db.AppUsers.FirstOrDefaultAsync(u => u.Id == preference.UserId, ct);
         if (user is null) return;
+        // No verified address on file: nothing to send to. LastSentAt is left alone, so the first
+        // digest after the address is verified covers what was missed.
+        if (PermitTorch.Api.Features.Auth.CurrentUserService.IsPlaceholder(user.Email)) return;
 
         var marketIds = await DigestMarketIdsAsync(preference, user, ct);
         if (marketIds is null)

@@ -140,6 +140,25 @@ public class DigestEarlyProjectsTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task No_digest_goes_to_an_account_with_no_verified_address_and_nothing_is_marked_sent()
+    {
+        var (user, _, early) = await SeedSubscriberAsync(withFireLead: true);
+        await factory.SeedAsync(db => db.Add(Project(early, "SPR-UNVERIFIED", 70, Now.AddHours(-2))));
+        await factory.QueryAsync(async db =>
+        {
+            var stored = await db.AppUsers.SingleAsync(u => u.Id == user.Id);
+            stored.Email = $"{stored.FirebaseUid}@unknown.permittorch.invalid";
+            return await db.SaveChangesAsync();
+        });
+
+        var resend = await RunOnceAsync();
+
+        Assert.DoesNotContain(resend.Sent, s => s.To.EndsWith("permittorch.invalid"));
+        var preference = await factory.QueryAsync(db => db.EmailPreferences.SingleAsync(p => p.UserId == user.Id));
+        Assert.Equal(LastSent, preference.LastSentAt);
+    }
+
+    [Fact]
     public async Task A_digest_with_both_lists_early_projects_before_fire_leads()
     {
         var (user, market, early) = await SeedSubscriberAsync(withFireLead: true);

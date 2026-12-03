@@ -78,7 +78,9 @@ public sealed record SavedLeadItemDto(Guid Id, SavedLeadStatus Status, DateTime 
 /// offers no upgrade or checkout. `Plan` stays the subscription's own plan, if any.</summary>
 public sealed record AccountMeDto(
     Guid Id, string Email, UserRole Role, string OrganizationName, PlanTier? Plan,
-    DigestFrequency DigestFrequency, bool HasLiveSubscription, bool TermsAccepted, bool FreeAccess);
+    DigestFrequency DigestFrequency, bool HasLiveSubscription, bool TermsAccepted, bool FreeAccess,
+    // False while the account has no verified address on file: no email can reach it.
+    bool EmailVerified = true);
 
 /// <summary>`MarketSlugs`: the markets the digest covers, limited to markets the user is entitled to.</summary>
 public sealed record EmailPreferencesDto(DigestFrequency Frequency, IReadOnlyList<string> MarketSlugs,

@@ -20,7 +20,28 @@ public sealed class CurrentUserService(AppDbContext db)
         var user = await db.AppUsers.Include(u => u.Organization)
             .FirstOrDefaultAsync(u => u.FirebaseUid == sub, ct);
         user ??= await ProvisionAsync(sub, VerifiedEmailOrFallback(principal, sub), ct);
+        await AdoptVerifiedEmailAsync(user, principal, sub, ct);
         return _cached = user;
+    }
+
+    public const string PlaceholderDomain = "@unknown.permittorch.invalid";
+
+    /// <summary>True while no verified address is on file: nothing can be emailed to this account.</summary>
+    public static bool IsPlaceholder(string email) =>
+        email.EndsWith(PlaceholderDomain, StringComparison.OrdinalIgnoreCase);
+
+    // An account created before its email was verified holds a placeholder. Once Firebase says the
+    // address is verified, it replaces the placeholder. A real address on file is never replaced.
+    private async Task AdoptVerifiedEmailAsync(AppUser user, ClaimsPrincipal principal, string sub, CancellationToken ct)
+    {
+        if (!IsPlaceholder(user.Email)) return;
+        var claimed = VerifiedEmailOrFallback(principal, sub);
+        if (IsPlaceholder(claimed)) return;
+
+        var placeholder = user.Email;
+        user.Email = claimed;
+        if (user.Organization.Name == placeholder) user.Organization.Name = claimed;
+        await db.SaveChangesAsync(ct);
     }
 
     /// <summary>The `email` claim is trusted only when Firebase says it is verified;
@@ -29,7 +50,7 @@ public sealed class CurrentUserService(AppDbContext db)
     {
         var email = principal.FindFirstValue("email");
         var verified = string.Equals(principal.FindFirstValue("email_verified"), "true", StringComparison.OrdinalIgnoreCase);
-        return verified && !string.IsNullOrWhiteSpace(email) ? email : $"{sub}@unknown.permittorch.invalid";
+        return verified && !string.IsNullOrWhiteSpace(email) ? email : $"{sub}{PlaceholderDomain}";
     }
 
     public async Task<AppUser> RequireAsync(ClaimsPrincipal principal, CancellationToken ct) =>

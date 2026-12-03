@@ -90,6 +90,40 @@ public class AuthProvisioningTests(ApiFactory factory)
         Assert.Equal($"{sub}@unknown.permittorch.invalid", user.Email);
     }
 
+    [Fact]
+    public async Task A_placeholder_account_takes_its_address_once_the_email_is_verified()
+    {
+        var sub = $"user_{Guid.NewGuid():N}";
+        var email = $"{sub}@example.com";
+        var before = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(
+            await factory.CreateClientFor(sub, email, emailVerified: false).GetStringAsync("/api/account/me"));
+        Assert.False(before.GetProperty("emailVerified").GetBoolean());
+
+        var after = System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(
+            await factory.CreateClientFor(sub, email).GetStringAsync("/api/account/me"));
+
+        Assert.True(after.GetProperty("emailVerified").GetBoolean());
+        Assert.Equal(email, after.GetProperty("email").GetString());
+        var user = await factory.QueryAsync(db => db.AppUsers.Include(u => u.Organization).SingleAsync(u => u.FirebaseUid == sub));
+        Assert.Equal(email, user.Email);
+        // The personal organization was named after the placeholder; it follows the address.
+        Assert.Equal(email, user.Organization.Name);
+    }
+
+    [Fact]
+    public async Task A_verified_address_on_file_is_never_replaced_by_a_later_claim()
+    {
+        var sub = $"user_{Guid.NewGuid():N}";
+        var email = $"{sub}@example.com";
+        await factory.CreateClientFor(sub, email).GetAsync("/api/account/me");
+
+        await factory.CreateClientFor(sub, "someone-else@example.com").GetAsync("/api/account/me");
+        await factory.CreateClientFor(sub, "someone-else@example.com", emailVerified: false).GetAsync("/api/account/me");
+
+        var user = await factory.QueryAsync(db => db.AppUsers.SingleAsync(u => u.FirebaseUid == sub));
+        Assert.Equal(email, user.Email);
+    }
+
     [Theory]
     [InlineData("true", "a@example.com", "a@example.com")]
     [InlineData("True", "a@example.com", "a@example.com")]
