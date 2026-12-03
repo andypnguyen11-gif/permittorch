@@ -18,8 +18,11 @@ public static class EarlyProjectReader
 {
     private const RegexOptions Opts = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
+    // "new" must reach the building word within one phrase: a word that ends in a comma closes the
+    // phrase, so "New Business, Church Without Walls" is not a new church. A comma inside a number
+    // ("new 6,090 square foot building") does not.
     private static readonly Regex NewConstructionPattern = new(
-        @"\bnew\s+(?:[\w,&/-]+\s+){0,4}?(?:building|structure|facility|construction|development|store|restaurant|warehouse|hotel|school|church|clinic|office|apartments?|plant|station|bank|addition)\b"
+        @"\bnew\s+(?:[\w,&/-]*[\w&/-]\s+){0,4}?(?:building|structure|facility|construction|development|store|restaurant|warehouse|hotel|school|church|clinic|office|apartments?|plant|station|bank|addition)\b"
         + @"|\b(?:construct|erect)(?:s|ed|ing|ion\s+of)?\b"
         + @"|\bground[- ]up\b",
         Opts);
