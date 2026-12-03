@@ -8,7 +8,9 @@ namespace PermitTorch.Api.Features.Account;
 
 /// <summary>Frequency is nullable so `{}` is a 400. MarketSlugs is optional: absent leaves the
 /// digest markets as they are, an array (even empty) replaces them.</summary>
-public sealed record UpdateEmailPreferencesRequest(DigestFrequency? Frequency, string?[]? MarketSlugs = null);
+// MarketSlugs and Content left out keep what is saved.
+public sealed record UpdateEmailPreferencesRequest(DigestFrequency? Frequency, string?[]? MarketSlugs = null,
+    DigestContent? Content = null);
 public sealed record AcceptTermsRequest(string? Version);
 
 public static class AccountEndpoints
@@ -104,7 +106,7 @@ public static class AccountEndpoints
             .OrderBy(m => m.Name)
             .Select(m => m.Slug)
             .ToListAsync(ct);
-        return Results.Ok(new EmailPreferencesDto(preference.Frequency, slugs));
+        return Results.Ok(new EmailPreferencesDto(preference.Frequency, slugs, preference.Content));
     }
 
     private static async Task<IResult> PutEmailPreferences(
@@ -112,6 +114,8 @@ public static class AccountEndpoints
         CurrentUserService currentUser, EntitlementService entitlements, CancellationToken ct)
     {
         if (body.Frequency is not { } frequency) return ApiErrors.BadRequest("frequency is required");
+        if (body.Content is { } asked && !Enum.IsDefined(asked))
+            return ApiErrors.BadRequest("content must be ALL, EARLY_PROJECTS or FIRE_LEADS");
         string[]? slugs = null;
         if (body.MarketSlugs is { } raw)
         {
@@ -149,6 +153,7 @@ public static class AccountEndpoints
         {
             preference.Frequency = frequency;
         }
+        if (body.Content is { } content) preference.Content = content;
         if (marketIds is not null)
         {
             preference.Markets.RemoveAll(pm => !marketIds.Contains(pm.MarketId));

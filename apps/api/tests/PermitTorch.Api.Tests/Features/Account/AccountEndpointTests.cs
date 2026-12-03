@@ -120,6 +120,31 @@ public class AccountEndpointTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Put_email_preferences_saves_the_digest_content_and_leaves_it_alone_when_left_out()
+    {
+        var sub = $"user_{Guid.NewGuid():N}";
+        var client = factory.CreateClientFor(sub, $"{sub}@example.com");
+        async Task<string> ContentAsync() => System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(
+            await client.GetStringAsync("/api/email-preferences")).GetProperty("content").GetString()!;
+
+        Assert.Equal("ALL", await ContentAsync());
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsync("/api/email-preferences",
+            new StringContent("{\"frequency\":\"DAILY\",\"content\":\"EARLY_PROJECTS\"}", System.Text.Encoding.UTF8, "application/json"))).StatusCode);
+        Assert.Equal("EARLY_PROJECTS", await ContentAsync());
+
+        // A save that does not mention content keeps it.
+        Assert.Equal(HttpStatusCode.OK, (await client.PutAsync("/api/email-preferences",
+            new StringContent("{\"frequency\":\"WEEKLY\"}", System.Text.Encoding.UTF8, "application/json"))).StatusCode);
+        Assert.Equal("EARLY_PROJECTS", await ContentAsync());
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsync("/api/email-preferences",
+            new StringContent("{\"frequency\":\"DAILY\",\"content\":\"EVERYTHING_ELSE\"}", System.Text.Encoding.UTF8, "application/json"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsync("/api/email-preferences",
+            new StringContent("{\"frequency\":\"DAILY\",\"content\":7}", System.Text.Encoding.UTF8, "application/json"))).StatusCode);
+        Assert.Equal("EARLY_PROJECTS", await ContentAsync());
+    }
+
+    [Fact]
     public async Task Account_routes_require_auth()
     {
         Assert.Equal(HttpStatusCode.Unauthorized,

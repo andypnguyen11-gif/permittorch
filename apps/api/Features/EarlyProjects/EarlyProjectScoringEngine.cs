@@ -72,8 +72,15 @@ public sealed class EarlyProjectScoringEngine(EarlyProjectScoringOptions options
                 Add(EarlyProjectSignals.Fresh, $"Filed or updated within the last {options.FreshDays} days");
         }
 
-        if (EarlyProjectRecord.ReadParties(project.Parties).Any(p => p.OnRecord))
+        var parties = EarlyProjectRecord.ReadParties(project.Parties);
+        if (parties.Any(p => p.OnRecord))
             Add(EarlyProjectSignals.PartyNamed, "The record names the applicant or owner");
+        // A fire alarm permit already at the address usually means the fire work has an installer,
+        // so it never earns the contractor points and loses some instead.
+        if (parties.Any(p => p.IsFirePermitContractor))
+            Add(EarlyProjectSignals.FirePermitAtAddress, "A fire alarm permit was issued at this address in the last year");
+        else if (parties.Any(p => p.Role == EarlyProjectParty.Contractor))
+            Add(EarlyProjectSignals.TradeContractorNamed, "A trade permit issued at this address in the last year names a contractor");
 
         var occupancy = reading.NamesOccupancy;
         var describesWork = newConstruction || changeOfUse || reading.BuildOut || addition;

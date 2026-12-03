@@ -110,7 +110,9 @@ export interface AccountMe {
   freeAccess: boolean;
 }
 /** The digest settings: how often, and which of the user's markets it covers. */
-export interface EmailPreferences { frequency: DigestFrequency; marketSlugs: string[]; }
+/** Which lists the digest carries. */
+export type DigestContent = "ALL" | "EARLY_PROJECTS" | "FIRE_LEADS";
+export interface EmailPreferences { frequency: DigestFrequency; marketSlugs: string[]; content?: DigestContent; }
 /** Which product a source or run feeds: fire permits, or the admin-only pre-sprinkler leads. */
 export type SourceFeed = "FIRE" | "PRE_SPRINKLER" | "EARLY_PROJECTS";
 export interface AdminSource {
@@ -182,8 +184,9 @@ export interface PreSprinklerMarket { slug: string; name: string; }
 export type EarlyProjectKind = "BUILDING_APPLICATION" | "PLANNING_CASE";
 /** A name the public record itself states. These records carry no phone or email. */
 // role: applicant | owner | other as the record names them; taxpayer = the city parcel file's taxpayer for the address.
-// sourceUrl: the parcel record that states a taxpayer's name.
-export interface EarlyProjectParty { role: string; name: string; sourceUrl?: string | null; }
+// contractor = named on a trade permit issued at the address; note says which permit.
+// sourceUrl: the parcel or permit record that states a taxpayer's or contractor's name.
+export interface EarlyProjectParty { role: string; name: string; sourceUrl?: string | null; note?: string | null; }
 export interface EarlyProject {
   id: string; marketSlug: string; marketName: string; sourceName: string;
   kind: EarlyProjectKind; kindLabel: string; caseType: string; caseTypeLabel: string;

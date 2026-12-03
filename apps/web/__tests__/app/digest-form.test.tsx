@@ -61,6 +61,28 @@ describe("DigestForm market picker", () => {
     { id: "d", slug: "dallas-tx", name: "Dallas", city: "Dallas", state: "TX" },
   ];
 
+  it("preselects the saved contents and saves a new choice without touching the markets", async () => {
+    vi.mocked(updateEmailPreferences).mockResolvedValue(undefined);
+    render(<DigestForm initialFrequency="DAILY" initialContent="FIRE_LEADS" />);
+    expect(screen.getByRole("radio", { name: /Fire-permit leads only/ })).toBeChecked();
+
+    fireEvent.click(screen.getByRole("radio", { name: /Early projects only/ }));
+
+    await waitFor(() => expect(updateEmailPreferences).toHaveBeenCalledWith("DAILY", "mock-token", undefined, "EARLY_PROJECTS"));
+    expect(screen.getByRole("radio", { name: /Early projects only/ })).toBeChecked();
+    expect(toast.success).toHaveBeenCalledWith("Digest contents saved");
+  });
+
+  it("goes back to the saved contents when saving fails", async () => {
+    vi.mocked(updateEmailPreferences).mockRejectedValue(new Error("boom"));
+    render(<DigestForm initialFrequency="DAILY" />);
+    expect(screen.getByRole("radio", { name: /Everything/ })).toBeChecked();
+
+    fireEvent.click(screen.getByRole("radio", { name: /Early projects only/ }));
+
+    await waitFor(() => expect(screen.getByRole("radio", { name: /Everything/ })).toBeChecked());
+  });
+
   it("checks the saved markets and saves a toggled market with the frequency", async () => {
     vi.mocked(updateEmailPreferences).mockResolvedValue(undefined);
     render(<DigestForm initialFrequency="DAILY" markets={MARKETS} initialMarketSlugs={["houston-tx"]} />);

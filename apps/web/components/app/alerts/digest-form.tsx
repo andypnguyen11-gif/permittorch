@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { BellOff, CalendarDays, Sunrise, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
-import type { DigestFrequency, Market } from "@permittorch/types";
+import type { DigestContent, DigestFrequency, Market } from "@permittorch/types";
 import { updateEmailPreferences } from "@/lib/api";
 import { track } from "@/lib/analytics";
 import { useApiToken } from "@/components/app/use-api-token";
@@ -19,14 +19,22 @@ const OPTIONS: Array<{ value: DigestFrequency; label: string; description: strin
     description: "No email digest. You can still check leads any time." },
 ];
 
+const CONTENT_OPTIONS: Array<{ value: DigestContent; label: string; description: string }> = [
+  { value: "ALL", label: "Everything", description: "Early projects first, then new fire-permit leads." },
+  { value: "EARLY_PROJECTS", label: "Early projects only",
+    description: "Building applications and planning cases found before any fire permit." },
+  { value: "FIRE_LEADS", label: "Fire-permit leads only", description: "New fire-protection permits." },
+];
+
 /**
  * Digest frequency plus, when `markets` is given, which of the user's markets the digest
  * covers. Each change saves right away; frequency and markets are always sent together.
  * During the free pilot no email goes out until at least one market is picked; on a paid
  * plan an empty pick means every market on the plan.
  */
-export function DigestForm({ initialFrequency, markets, initialMarketSlugs = [], freeAccess = false }: {
+export function DigestForm({ initialFrequency, markets, initialMarketSlugs = [], freeAccess = false, initialContent = "ALL" }: {
   initialFrequency: DigestFrequency;
+  initialContent?: DigestContent;
   markets?: Market[];
   initialMarketSlugs?: string[];
   freeAccess?: boolean;
@@ -34,6 +42,7 @@ export function DigestForm({ initialFrequency, markets, initialMarketSlugs = [],
   const getToken = useApiToken();
   const [frequency, setFrequency] = useState<DigestFrequency>(initialFrequency);
   const [selected, setSelected] = useState<string[]>(initialMarketSlugs);
+  const [content, setContent] = useState<DigestContent>(initialContent);
   const [saving, setSaving] = useState(false);
   const pickMarkets = markets !== undefined && markets.length > 0;
 
@@ -64,6 +73,23 @@ export function DigestForm({ initialFrequency, markets, initialMarketSlugs = [],
     }
   };
 
+  const chooseContent = async (value: DigestContent) => {
+    if (saving || value === content) return;
+    const previous = content;
+    setContent(value); // optimistic
+    setSaving(true);
+    try {
+      const token = await getToken();
+      await updateEmailPreferences(frequency, token, undefined, value);
+      toast.success("Digest contents saved");
+    } catch (err) {
+      setContent(previous);
+      reportMutationError(err, "Could not update email preferences");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const toggleMarket = async (slug: string) => {
     if (saving) return;
     const previous = selected;
@@ -84,6 +110,21 @@ export function DigestForm({ initialFrequency, markets, initialMarketSlugs = [],
   return (
     <div className="space-y-6">
       <FrequencyOptions frequency={frequency} saving={saving} onChoose={choose} />
+      <SectionCard title="What to include">
+        <fieldset className="space-y-2" aria-busy={saving}>
+          <legend className="sr-only">What to include</legend>
+          {CONTENT_OPTIONS.map((option) => (
+            <label key={option.value} className="flex cursor-pointer items-start gap-3 rounded-lg border border-border px-3 py-2 text-sm hover:border-stone-300 has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50">
+              <input type="radio" name="digest-content" value={option.value} checked={content === option.value}
+                onChange={() => chooseContent(option.value)} className="mt-1 size-4 accent-orange-500" />
+              <span>
+                <span className="block font-medium text-stone-900">{option.label}</span>
+                <span className="block text-stone-500">{option.description}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      </SectionCard>
       {pickMarkets && (
         <SectionCard title="Markets in your digest">
           <fieldset className="space-y-3" aria-busy={saving}>

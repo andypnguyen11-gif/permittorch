@@ -50,9 +50,10 @@ public sealed record RawEarlyProjectJurisdiction
 
 public sealed record RawEarlyProjectParty
 {
-    public string? Role { get; init; }                     // applicant | owner | other | taxpayer
+    public string? Role { get; init; }                     // applicant | owner | other | taxpayer | contractor
     public string? Name { get; init; }
-    public string? SourceUrl { get; init; }                // taxpayer: the parcel record that states the name
+    public string? SourceUrl { get; init; }                // taxpayer, contractor: the record that states the name
+    public string? Note { get; init; }                     // contractor: the permit that names them
 }
 
 /// <summary>What the run's COVERAGE_REPORT says about each source. A source is trusted only when

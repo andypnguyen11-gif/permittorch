@@ -6,7 +6,8 @@ namespace PermitTorch.Api.Features.EarlyProjects;
 // A party is a name the record itself states, or (role "taxpayer") the taxpayer on the city's
 // parcel file for the project's parcel; no phone or email exists for these records.
 // SourceUrl: the parcel record that states a taxpayer's name; null for names on the project's own record.
-public sealed record EarlyProjectPartyDto(string Role, string Name, string? SourceUrl = null);
+// Note: for a contractor, the trade permit that names them.
+public sealed record EarlyProjectPartyDto(string Role, string Name, string? SourceUrl = null, string? Note = null);
 
 // A place the subscriber can look for a contact themselves; PermitTorch fetches none of them.
 public sealed record EarlyProjectLookupDto(string Label, string Url, string Hint);

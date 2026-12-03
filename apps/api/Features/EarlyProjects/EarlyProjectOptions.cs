@@ -22,6 +22,8 @@ public sealed class EarlyProjectScoringOptions
         [EarlyProjectSignals.Fresh] = 10,
         [EarlyProjectSignals.UpcomingMeeting] = 10,
         [EarlyProjectSignals.PartyNamed] = 5,
+        [EarlyProjectSignals.TradeContractorNamed] = 10,
+        [EarlyProjectSignals.FirePermitAtAddress] = -15,
         [EarlyProjectSignals.SingleFamily] = -30,
         [EarlyProjectSignals.MinorWork] = -30,
         [EarlyProjectSignals.Stale] = -20,
@@ -56,6 +58,8 @@ public static class EarlyProjectSignals
     public const string Fresh = "FRESH";
     public const string UpcomingMeeting = "UPCOMING_MEETING";
     public const string PartyNamed = "PARTY_NAMED";
+    public const string TradeContractorNamed = "TRADE_CONTRACTOR_NAMED";
+    public const string FirePermitAtAddress = "FIRE_PERMIT_AT_ADDRESS";
     public const string SingleFamily = "SINGLE_FAMILY";
     public const string MinorWork = "MINOR_WORK";
     public const string Stale = "STALE";

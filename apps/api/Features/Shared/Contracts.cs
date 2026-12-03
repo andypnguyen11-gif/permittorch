@@ -81,7 +81,8 @@ public sealed record AccountMeDto(
     DigestFrequency DigestFrequency, bool HasLiveSubscription, bool TermsAccepted, bool FreeAccess);
 
 /// <summary>`MarketSlugs`: the markets the digest covers, limited to markets the user is entitled to.</summary>
-public sealed record EmailPreferencesDto(DigestFrequency Frequency, IReadOnlyList<string> MarketSlugs);
+public sealed record EmailPreferencesDto(DigestFrequency Frequency, IReadOnlyList<string> MarketSlugs,
+    DigestContent Content = DigestContent.All);
 
 public sealed record AdminSourceDto(
     Guid Id, string Name, string City, string State, bool Active,

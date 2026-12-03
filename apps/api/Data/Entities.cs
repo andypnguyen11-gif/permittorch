@@ -256,6 +256,8 @@ public class EmailPreference
     public Guid Id { get; set; }
     public Guid UserId { get; set; }
     public DigestFrequency Frequency { get; set; }
+    /// <summary>Which of the two lists the digest carries: both, early projects only, or fire-permit leads only.</summary>
+    public DigestContent Content { get; set; }
     public DateTime? LastSentAt { get; set; }
     /// <summary>The markets the user wants in their digest. Always intersected with the
     /// entitled markets when a digest is built, so a stored choice never widens access.</summary>
