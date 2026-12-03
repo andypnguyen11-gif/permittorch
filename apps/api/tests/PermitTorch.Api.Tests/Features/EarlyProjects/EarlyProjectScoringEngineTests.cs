@@ -174,6 +174,28 @@ public class EarlyProjectScoringEngineTests
     }
 
     [Fact]
+    public void A_new_business_moving_in_is_not_new_construction()
+    {
+        var score = Engine.Score(Case(
+            "Administrative Site Plan Review - SPR #26-40 By: Church without walls 4075 E. Atherton Rd., Burton MI, zoned C-2 General Business, For: New Business, Church Without Walls",
+            EarlyProjectCaseType.SitePlan), Today);
+
+        Assert.DoesNotContain(EarlyProjectSignals.NewConstruction, Types(score));
+        // The church is still read as an assembly occupancy, and the case stays listed.
+        Assert.Contains(EarlyProjectSignals.AssemblyOrInstitutional, Types(score));
+        Assert.Equal(EarlyProjectStanding.Open, score.Standing);
+    }
+
+    [Theory]
+    [InlineData("Construct a new 6,090 square foot multi-tenant retail building")]
+    [InlineData("Site plan approval for a new church at 100 Test Rd")]
+    [InlineData("New two-story medical office building, parking and landscaping")]
+    public void New_construction_is_still_read_within_one_phrase(string text)
+    {
+        Assert.Contains(EarlyProjectSignals.NewConstruction, Types(Engine.Score(Case(text, EarlyProjectCaseType.SitePlan), Today)));
+    }
+
+    [Fact]
     public void A_site_plan_with_an_upcoming_meeting_and_a_named_applicant()
     {
         var score = Engine.Score(Case(
