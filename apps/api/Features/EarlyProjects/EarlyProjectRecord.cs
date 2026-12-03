@@ -10,7 +10,9 @@ namespace PermitTorch.Api.Features.EarlyProjects;
 /// the taxpayer of record on the city's parcel file for the project's parcel (owner decision,
 /// 2026-12-02). It is a different public record and is always labelled as such, never as the
 /// applicant or owner the record names.</summary>
-public sealed record EarlyProjectParty(string Role, string Name)
+/// <param name="SourceUrl">Where the name is stated when that is not the project's own record:
+/// the parcel record, for a taxpayer.</param>
+public sealed record EarlyProjectParty(string Role, string Name, string? SourceUrl = null)
 {
     public const string Applicant = "applicant";
     public const string Owner = "owner";
@@ -18,6 +20,7 @@ public sealed record EarlyProjectParty(string Role, string Name)
     public const string Taxpayer = "taxpayer";
 
     /// <summary>True when the project's own record states this name.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool OnRecord => Role != Taxpayer;
 }
 
@@ -57,8 +60,8 @@ public sealed record EarlyProjectRecord(
 
         var parties = (raw.Parties ?? [])
             .Where(p => p is not null && Clean(p.Name) is { Length: <= 200 })
-            .Select(p => new EarlyProjectParty(ParseRole(p.Role), Clean(p.Name)!))
-            .Distinct()
+            .Select(p => new EarlyProjectParty(ParseRole(p.Role), Clean(p.Name)!, Url(p.SourceUrl)))
+            .DistinctBy(p => (p.Role, p.Name))
             .Take(MaxParties)
             .ToList();
 

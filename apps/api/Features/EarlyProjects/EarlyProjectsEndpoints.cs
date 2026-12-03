@@ -158,7 +158,7 @@ public static class EarlyProjectsEndpoints
             EarlyProjectLabels.Stage(p.Kind, p.Status, p.MeetingOn, p.MeetingBody, today),
             p.Status, p.StatusOn, p.FiledOn, p.MeetingOn, p.MeetingBody, p.PropertyUse,
             p.Street, p.City ?? p.Source.City, p.State ?? p.Source.State, p.Zip,
-            EarlyProjectRecord.ReadParties(p.Parties).Select(x => new EarlyProjectPartyDto(x.Role, x.Name)).ToList(),
+            EarlyProjectRecord.ReadParties(p.Parties).Select(x => new EarlyProjectPartyDto(x.Role, x.Name, x.SourceUrl)).ToList(),
             p.RecordUrl, p.DocumentUrl, p.PortalUrl,
             p.Score, p.Reason, nowUtc - p.FirstSeenAt <= NewFor, p.FirstSeenAt, p.LastSeenAt,
             withSignals

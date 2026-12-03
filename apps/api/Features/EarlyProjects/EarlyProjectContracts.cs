@@ -5,7 +5,8 @@ namespace PermitTorch.Api.Features.EarlyProjects;
 // Subscriber wire shapes. Labels are worked out here, so the web app holds no rule about them.
 // A party is a name the record itself states, or (role "taxpayer") the taxpayer on the city's
 // parcel file for the project's parcel; no phone or email exists for these records.
-public sealed record EarlyProjectPartyDto(string Role, string Name);
+// SourceUrl: the parcel record that states a taxpayer's name; null for names on the project's own record.
+public sealed record EarlyProjectPartyDto(string Role, string Name, string? SourceUrl = null);
 
 // A place the subscriber can look for a contact themselves; PermitTorch fetches none of them.
 public sealed record EarlyProjectLookupDto(string Label, string Url, string Hint);

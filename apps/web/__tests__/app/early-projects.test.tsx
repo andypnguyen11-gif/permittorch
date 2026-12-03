@@ -77,6 +77,7 @@ describe("Early project detail page", () => {
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Site plan approval");
     expect(screen.getByText("Test Towers LLC")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Open the parcel record/ })).not.toBeInTheDocument();
     expect(screen.getByText("Why this is a 75")).toBeInTheDocument();
     const record = screen.getByRole("link", { name: /Open the public record/ });
     expect(record).toHaveAttribute("href", "https://example.gov/event/1");
@@ -93,6 +94,9 @@ describe("Early project detail page", () => {
     render(await EarlyProjectPage({ params: Promise.resolve({ id: "ep-3" }) }));
     expect(screen.getByText("TEST HOLDINGS LLC")).toBeInTheDocument();
     expect(screen.getByText("Parcel taxpayer")).toBeInTheDocument();
+    const parcel = screen.getByRole("link", { name: /Open the parcel record/ });
+    expect(parcel).toHaveAttribute("href", "https://example.gov/parcel/1");
+    expect(parcel).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText(/The application itself names no one/)).toBeInTheDocument();
   });
 

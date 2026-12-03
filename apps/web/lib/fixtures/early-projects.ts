@@ -35,7 +35,7 @@ export const mockEarlyProjects: EarlyProject[] = [
   {
     ...base, id: "ep-3", caseNumber: "BLD2026-00003", title: "Construct new three-story mixed-use building",
     description: "Construct new three-story mixed-use building", street: "300 Test Ave", isNew: false, score: 60,
-    parties: [{ role: "taxpayer", name: "TEST HOLDINGS LLC" }],
+    parties: [{ role: "taxpayer", name: "TEST HOLDINGS LLC", sourceUrl: "https://example.gov/parcel/1" }],
   },
 ];
 

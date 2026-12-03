@@ -39,12 +39,19 @@ public class EarlyProjectRecordTests
     {
         var record = EarlyProjectRecord.From(Application("s", "1", parties:
         [
-            new RawEarlyProjectParty { Role = "Taxpayer", Name = "TEST HOLDINGS LLC" },
-            new RawEarlyProjectParty { Role = "architect", Name = "Test Architects" },
+            new RawEarlyProjectParty { Role = "Taxpayer", Name = "TEST HOLDINGS LLC", SourceUrl = "https://example.gov/parcel/1" },
+            new RawEarlyProjectParty { Role = "architect", Name = "Test Architects", SourceUrl = "javascript:alert(1)" },
         ]), out _);
 
-        Assert.Equal([new EarlyProjectParty("taxpayer", "TEST HOLDINGS LLC"), new EarlyProjectParty("other", "Test Architects")],
-            record!.Parties);
+        Assert.Equal(
+        [
+            new EarlyProjectParty("taxpayer", "TEST HOLDINGS LLC", "https://example.gov/parcel/1"),
+            new EarlyProjectParty("other", "Test Architects"),       // an unsafe link is dropped
+        ], record!.Parties);
+        // What is stored is the role, the name and the link: no derived field.
+        var stored = EarlyProjectRecord.WriteParties(record.Parties, PermitTorch.Api.Domain.Removals.RemovalSet.Empty);
+        Assert.DoesNotContain("onRecord", stored);
+        Assert.Equal(record.Parties, EarlyProjectRecord.ReadParties(stored));
         Assert.False(record.Parties[0].OnRecord);
         Assert.True(record.Parties[1].OnRecord);
     }

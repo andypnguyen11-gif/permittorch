@@ -91,7 +91,10 @@ export default async function EarlyProjectPage({ params }: { params: Promise<{ i
                 {project.parties.map((party) => (
                   <li key={`${party.role}:${party.name}`} className="flex items-baseline justify-between gap-4 text-sm">
                     <span className="font-medium text-stone-900">{party.name}</span>
-                    <span className="text-stone-500">{partyRoleLabel(party.role)}</span>
+                    <span className="flex items-baseline gap-3 text-stone-500">
+                      {partyRoleLabel(party.role)}
+                      <RecordLink href={party.sourceUrl ?? null} label="Open the parcel record" />
+                    </span>
                   </li>
                 ))}
               </ul>
