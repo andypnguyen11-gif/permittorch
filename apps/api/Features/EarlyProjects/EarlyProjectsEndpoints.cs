@@ -62,6 +62,7 @@ public static class EarlyProjectsEndpoints
             .AddEndpointFilter<TermsAcceptedFilter>();
         group.MapGet("", List);
         group.MapGet("/{id:guid}", Detail);
+        group.MapGet("/{id:guid}/business-listings", BusinessListings);
         return endpoints;
     }
 
@@ -134,7 +135,7 @@ public static class EarlyProjectsEndpoints
     }
 
     private static async Task<IResult> Detail(Guid id, HttpContext http, AppDbContext db,
-        CurrentUserService currentUser, EntitlementService entitlements, CancellationToken ct)
+        CurrentUserService currentUser, EntitlementService entitlements, IBusinessDirectory directory, CancellationToken ct)
     {
         var user = await currentUser.RequireAsync(http.User, ct);
         var marketIds = await entitlements.GetEntitledMarketIdsAsync(user, ct);
@@ -145,10 +146,45 @@ public static class EarlyProjectsEndpoints
         // Includes "outside entitlement": a project in another market is not found.
         return project is null
             ? ApiErrors.NotFound("Project not found")
-            : Results.Ok(ToDto(project, DateTime.UtcNow, withSignals: true));
+            : Results.Ok(ToDto(project, DateTime.UtcNow, withSignals: true, businessListings: directory.Enabled));
     }
 
-    public static EarlyProjectDto ToDto(EarlyProject p, DateTime nowUtc, bool withSignals)
+    /// <summary>The public listing of a company named on the project, fetched from the business
+    /// directory when the subscriber asks. Only a name on this project that reads as a company is
+    /// looked up; nothing is stored.</summary>
+    private static async Task<IResult> BusinessListings(Guid id, string? name, HttpContext http, AppDbContext db,
+        CurrentUserService currentUser, EntitlementService entitlements, IBusinessDirectory directory,
+        BusinessLookupBudget budget, ILoggerFactory loggers, CancellationToken ct)
+    {
+        var user = await currentUser.RequireAsync(http.User, ct);
+        var marketIds = await entitlements.GetEntitledMarketIdsAsync(user, ct);
+        var project = await ForEntitledMarkets(db, marketIds).Include(p => p.Source).AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (project is null) return ApiErrors.NotFound("Project not found");
+
+        var party = EarlyProjectRecord.ReadParties(project.Parties)
+            .FirstOrDefault(x => string.Equals(x.Name, name?.Trim(), StringComparison.Ordinal));
+        if (party is null) return ApiErrors.BadRequest("name must be a name on this project");
+        if (!BusinessNames.LooksLikeBusiness(party.Name)) return ApiErrors.BadRequest("Only a company name can be looked up");
+        if (!directory.Enabled) return ApiErrors.Unavailable("Business listings are not available");
+        if (!budget.TrySpend()) return ApiErrors.TooManyRequests("Business listings have reached today's limit. Try again tomorrow.");
+
+        try
+        {
+            var listings = await directory.SearchAsync(party.Name, project.City ?? project.Source.City,
+                project.State ?? project.Source.State, project.Latitude, project.Longitude, ct);
+            return Results.Ok(new BusinessListingsDto(party.Name,
+                listings.Select(l => new BusinessListingDto(l.Name, l.Address, l.Phone, l.Website, l.MapsUrl)).ToList()));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException
+            && !ct.IsCancellationRequested)
+        {
+            loggers.CreateLogger("BusinessListings").LogWarning("Business directory lookup failed: {Error}", ex.GetType().Name);
+            return ApiErrors.Unavailable("The business directory did not answer. Try again in a minute.");
+        }
+    }
+
+    public static EarlyProjectDto ToDto(EarlyProject p, DateTime nowUtc, bool withSignals, bool businessListings = false)
     {
         var today = DateOnly.FromDateTime(nowUtc);
         return new EarlyProjectDto(
@@ -158,7 +194,8 @@ public static class EarlyProjectsEndpoints
             EarlyProjectLabels.Stage(p.Kind, p.Status, p.MeetingOn, p.MeetingBody, today),
             p.Status, p.StatusOn, p.FiledOn, p.MeetingOn, p.MeetingBody, p.PropertyUse,
             p.Street, p.City ?? p.Source.City, p.State ?? p.Source.State, p.Zip,
-            EarlyProjectRecord.ReadParties(p.Parties).Select(x => new EarlyProjectPartyDto(x.Role, x.Name, x.SourceUrl, x.Note)).ToList(),
+            EarlyProjectRecord.ReadParties(p.Parties).Select(x => new EarlyProjectPartyDto(x.Role, x.Name, x.SourceUrl, x.Note,
+                businessListings && BusinessNames.LooksLikeBusiness(x.Name))).ToList(),
             p.RecordUrl, p.DocumentUrl, p.PortalUrl,
             p.Score, p.Reason, nowUtc - p.FirstSeenAt <= NewFor, p.FirstSeenAt, p.LastSeenAt,
             withSignals
