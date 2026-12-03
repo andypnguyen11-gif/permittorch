@@ -9,6 +9,8 @@ public enum SavedLeadStatus { Saved, Contacted }
 // A user's own judgment of a lead, for checking the score against what contractors find.
 public enum LeadOutcomeKind { WorthContacting, AlreadyAwarded, WrongTrade, TooLate }
 public enum DigestFrequency { None, Daily, Weekly }
+// What a digest carries. Stored as an int: append only.
+public enum DigestContent { All, EarlyProjects, FireLeads }
 public enum RemovalKind { Phone, Email, Name, Record }
 public enum PermitStatusKind { New, Active, Inspection, Failed, Closed, Unknown }
 // Who the record names as contractor, read from the permit itself. FireContractorNamed means the

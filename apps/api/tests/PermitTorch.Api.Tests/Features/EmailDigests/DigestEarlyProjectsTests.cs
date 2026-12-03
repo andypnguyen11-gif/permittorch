@@ -27,13 +27,15 @@ public class DigestEarlyProjectsTests(ApiFactory factory)
         return resend;
     }
 
-    private async Task<(AppUser User, Market Market, Source EarlySource)> SeedSubscriberAsync(bool withFireLead)
+    private async Task<(AppUser User, Market Market, Source EarlySource)> SeedSubscriberAsync(bool withFireLead,
+        DigestContent content = DigestContent.All)
     {
         var market = TestSeed.Market("Metroville", "MI");
         var early = EarlyProjectTestData.Source(market, $"metroville-early-{Guid.NewGuid():N}");
         var sub = $"user_{Guid.NewGuid():N}";
         var (org, user, pref) = TestSeed.User(sub, $"{sub}@example.com");
         pref.Frequency = DigestFrequency.Daily;
+        pref.Content = content;
         pref.LastSentAt = LastSent;
         var subscription = TestSeed.Subscription(org, PlanTier.Pro, "active", market);
         await factory.SeedAsync(db =>
@@ -96,6 +98,45 @@ public class DigestEarlyProjectsTests(ApiFactory factory)
         Assert.Contains("Taxpayer on the city parcel file: TEST HOLDINGS LLC", sent.Html);
         Assert.DoesNotContain("Named on the record", sent.Html);
         Assert.DoesNotContain("Test Electric Inc", sent.Html);
+    }
+
+    [Fact]
+    public async Task An_early_projects_only_digest_leaves_the_fire_leads_out()
+    {
+        var (user, market, early) = await SeedSubscriberAsync(withFireLead: true, DigestContent.EarlyProjects);
+        await factory.SeedAsync(db => db.Add(Project(early, "SPR-ONLY", 70, Now.AddHours(-2))));
+
+        var resend = await RunOnceAsync();
+
+        var sent = Assert.Single(resend.Sent, s => s.To == user.Email);
+        Assert.Equal($"1 Early {market.Name} Project Before Any Fire Permit", sent.Subject);
+        Assert.Contains("SPR-ONLY", sent.Html);
+        Assert.DoesNotContain("🔥 90", sent.Html);
+        Assert.DoesNotContain("/app/leads", sent.Html);
+    }
+
+    [Fact]
+    public async Task An_early_projects_only_digest_is_not_sent_for_fire_leads_alone()
+    {
+        var (user, _, _) = await SeedSubscriberAsync(withFireLead: true, DigestContent.EarlyProjects);
+
+        var resend = await RunOnceAsync();
+
+        Assert.DoesNotContain(resend.Sent, s => s.To == user.Email);
+    }
+
+    [Fact]
+    public async Task A_fire_leads_only_digest_leaves_the_early_projects_out()
+    {
+        var (user, _, early) = await SeedSubscriberAsync(withFireLead: true, DigestContent.FireLeads);
+        await factory.SeedAsync(db => db.Add(Project(early, "SPR-HIDDEN", 70, Now.AddHours(-2))));
+
+        var resend = await RunOnceAsync();
+
+        var sent = Assert.Single(resend.Sent, s => s.To == user.Email);
+        Assert.Contains("🔥 90", sent.Html);
+        Assert.DoesNotContain("SPR-HIDDEN", sent.Html);
+        Assert.DoesNotContain("/app/early-projects", sent.Html);
     }
 
     [Fact]

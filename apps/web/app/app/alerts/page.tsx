@@ -9,6 +9,7 @@ import { SectionCard } from "@/components/app/section-card";
 export const metadata: Metadata = { title: "Alerts" };
 
 const CONTENTS = [
+  "Early projects: building applications and planning cases found before any fire permit",
   "New fire-protection opportunities in your markets since the last digest",
   "Permits whose record says the fire work is still ahead come first, newest first",
   "A one-line “why this matters” for each lead",
@@ -29,7 +30,8 @@ export default async function AlertsPage() {
         </p>
       </div>
       <DigestForm initialFrequency={preferences.frequency} markets={markets}
-        initialMarketSlugs={preferences.marketSlugs} freeAccess={me.freeAccess} />
+        initialMarketSlugs={preferences.marketSlugs} freeAccess={me.freeAccess}
+        initialContent={preferences.content ?? "ALL"} />
       <SectionCard title="What’s in the digest">
         <ul className="space-y-2 text-sm text-stone-600">
           {CONTENTS.map((c) => (

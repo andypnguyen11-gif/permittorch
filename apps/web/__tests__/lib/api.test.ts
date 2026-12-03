@@ -316,6 +316,7 @@ describe("lib/api email preferences", () => {
 
     await api.updateEmailPreferences("WEEKLY", "tok_123", ["dallas-tx"]);
     await api.updateEmailPreferences("NONE", "tok_123");
+    await api.updateEmailPreferences("DAILY", "tok_123", undefined, "EARLY_PROJECTS");
 
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("http://api.test/api/email-preferences");
@@ -323,6 +324,9 @@ describe("lib/api email preferences", () => {
     expect(JSON.parse(init.body as string)).toEqual({ frequency: "WEEKLY", marketSlugs: ["dallas-tx"] });
     expect(JSON.parse((fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1].body as string))
       .toEqual({ frequency: "NONE" });
+    // Content alone: the markets are left out, so the API keeps the saved ones.
+    expect(JSON.parse((fetchMock.mock.calls[2] as unknown as [string, RequestInit])[1].body as string))
+      .toEqual({ frequency: "DAILY", content: "EARLY_PROJECTS" });
   });
   describe("submitFeedback", () => {
     const input = { type: "DATA_REQUEST" as const, message: "Add Austin", pagePath: "/app/leads" };

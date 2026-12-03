@@ -110,7 +110,9 @@ export interface AccountMe {
   freeAccess: boolean;
 }
 /** The digest settings: how often, and which of the user's markets it covers. */
-export interface EmailPreferences { frequency: DigestFrequency; marketSlugs: string[]; }
+/** Which lists the digest carries. */
+export type DigestContent = "ALL" | "EARLY_PROJECTS" | "FIRE_LEADS";
+export interface EmailPreferences { frequency: DigestFrequency; marketSlugs: string[]; content?: DigestContent; }
 /** Which product a source or run feeds: fire permits, or the admin-only pre-sprinkler leads. */
 export type SourceFeed = "FIRE" | "PRE_SPRINKLER" | "EARLY_PROJECTS";
 export interface AdminSource {

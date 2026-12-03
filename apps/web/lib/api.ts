@@ -2,6 +2,7 @@ import type {
   AccountMe,
   AdminSource,
   ContractorStatus,
+  DigestContent,
   DigestFrequency,
   EmailPreferences,
   FeedbackInput,
@@ -234,12 +235,13 @@ export async function getEmailPreferences(token: string): Promise<EmailPreferenc
 // `marketSlugs` replaces the digest's markets (the API refuses one the user is not
 // entitled to); left out, the saved markets stay as they are.
 export async function updateEmailPreferences(
-  frequency: DigestFrequency, token: string, marketSlugs?: string[],
+  frequency: DigestFrequency, token: string, marketSlugs?: string[], content?: DigestContent,
 ): Promise<void> {
   if (isMock()) return (await fixtures()).updateEmailPreferences(frequency, marketSlugs);
   return apiFetch<void>(
     "/api/email-preferences",
-    { method: "PUT", body: JSON.stringify(marketSlugs === undefined ? { frequency } : { frequency, marketSlugs }) },
+    // JSON.stringify drops what is undefined: the API then keeps the saved markets or content.
+    { method: "PUT", body: JSON.stringify({ frequency, marketSlugs, content }) },
     token,
   );
 }

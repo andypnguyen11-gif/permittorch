@@ -93,14 +93,15 @@ public sealed class DigestService(
             return;
         }
         var since = preference.LastSentAt.Value;
-        var leads = await LeadQueries.OrderForFeed(Digestible(db.FireOpportunities
+        var leads = preference.Content == DigestContent.EarlyProjects ? [] : await LeadQueries.OrderForFeed(Digestible(db.FireOpportunities
                 .Where(o => marketIds.Contains(o.Permit.Source.MarketId) && o.FirstDetectedAt > since), keepUnscored: true))
             .Take(10)
             .Select(o => new DigestLead(o.LeadScore, o.Category, o.Permit.Description,
                 o.Permit.PermitType, o.Permit.City, o.Permit.State, o.Permit.FiledDate,
                 o.Permit.EstimatedValue, o.Permit.Source.Market.Name, o.Permit.IssuedDate))
             .ToListAsync(ct);
-        var projects = await NewEarlyProjectsAsync(marketIds, since, nowUtc, ct);
+        var projects = preference.Content == DigestContent.FireLeads
+            ? [] : await NewEarlyProjectsAsync(marketIds, since, nowUtc, ct);
 
         if (leads.Count == 0 && projects.Count == 0)
         {

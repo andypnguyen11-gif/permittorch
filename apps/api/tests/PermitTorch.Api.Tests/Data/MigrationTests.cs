@@ -92,7 +92,7 @@ public class MigrationTests : IAsyncLifetime
                 "RemovePlaceholderOwnersAndTestPermit", "ClearProjectValuesOfZero",
                 "AddTermsAcceptances", "AddRemovals", "AddContractorStatus", "AddLeadStanding", "AddSourcePublishingSettings",
                 "AddPreSprinklerLeads", "AddEmailPreferenceMarkets", "AddFeedback", "AddLeadOutcomes", "AddScoringVersion",
-                "AddEarlyProjects", "AddSourceNamesFilerOnly",
+                "AddEarlyProjects", "AddSourceNamesFilerOnly", "AddEmailPreferenceContent",
             },
             applied.Select(m => m[(m.IndexOf('_') + 1)..]).ToArray());
     }
