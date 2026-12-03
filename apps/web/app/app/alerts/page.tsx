@@ -26,7 +26,9 @@ export default async function AlertsPage() {
       <div className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight">Alerts</h1>
         <p className="text-sm text-stone-500">
-          Choose how often PermitTorch emails <span className="font-medium text-stone-700">{me.email}</span> new opportunities.
+          {me.emailVerified === false
+            ? "Choose how often PermitTorch emails you new opportunities. Nothing is sent until you confirm your email address."
+            : <>Choose how often PermitTorch emails <span className="font-medium text-stone-700">{me.email}</span> new opportunities.</>}
         </p>
       </div>
       <DigestForm initialFrequency={preferences.frequency} markets={markets}

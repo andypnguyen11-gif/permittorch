@@ -9,13 +9,16 @@ vi.mock("@/lib/firebase/client", () => ({ firebaseAuth: {} }));
 vi.mock("firebase/auth", () => ({
   signOut: vi.fn().mockResolvedValue(undefined),
   createUserWithEmailAndPassword: vi.fn(),
+  sendEmailVerification: vi.fn(),
   signInWithPopup: vi.fn(),
   GoogleAuthProvider: vi.fn(),
   getAdditionalUserInfo: vi.fn(),
 }));
 vi.mock("@/lib/analytics", () => ({ track: vi.fn() }));
 
-import { createUserWithEmailAndPassword, getAdditionalUserInfo, signInWithPopup, signOut } from "firebase/auth";
+import {
+  createUserWithEmailAndPassword, getAdditionalUserInfo, sendEmailVerification, signInWithPopup, signOut,
+} from "firebase/auth";
 import { track } from "@/lib/analytics";
 import { SignupForm } from "@/components/app/auth/signup-form";
 
@@ -40,10 +43,25 @@ describe("SignupForm", () => {
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/app/leads"));
     expect(createUserWithEmailAndPassword).toHaveBeenCalledWith({}, "new@example.com", "hunter2!!");
+    expect(sendEmailVerification).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledWith("/api/login", {
       method: "POST",
       headers: { Authorization: "Bearer id-token-456" },
     });
+  });
+
+  it("still signs the user up when the confirmation email cannot be sent", async () => {
+    vi.mocked(sendEmailVerification).mockRejectedValue(new Error("quota"));
+    vi.mocked(createUserWithEmailAndPassword).mockResolvedValue({
+      user: { getIdToken: vi.fn().mockResolvedValue("id-token-456") },
+    } as never);
+    render(<SignupForm />);
+    type("Email", "new@example.com");
+    type("Password", "hunter2!!");
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/app/leads"));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("signs out of Firebase and shows an error when the session cookie request fails", async () => {

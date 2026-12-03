@@ -44,7 +44,8 @@ public static class AccountEndpoints
             user.Id, user.Email, user.Role, user.Organization.Name, plan, frequency,
             BillingEndpoints.HasLiveSubscription(subscription),
             await Terms.HasAcceptedCurrentAsync(db, user.Id, ct),
-            entitlements.FreeForAll));
+            entitlements.FreeForAll,
+            !CurrentUserService.IsPlaceholder(user.Email)));
     }
 
     // The body names the version the user was shown. One that is not current is refused, so
