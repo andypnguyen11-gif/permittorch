@@ -88,6 +88,7 @@ public class EarlyProjectsEndpointTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(["Test Applicant", "Test Towers LLC"],
             item.GetProperty("parties").EnumerateArray().Select(p => p.GetProperty("name").GetString()));
         Assert.Equal(JsonValueKind.Null, item.GetProperty("signals").ValueKind);
+        Assert.Equal(JsonValueKind.Null, item.GetProperty("lookups").ValueKind);
         var restaurant = (await GetAsync()).GetProperty("items").EnumerateArray()
             .Single(i => i.GetProperty("caseNumber").GetString() == _restaurant.CaseNumber);
         Assert.True(restaurant.GetProperty("isNew").GetBoolean());
@@ -138,6 +139,8 @@ public class EarlyProjectsEndpointTests(ApiFactory factory) : IAsyncLifetime
         Assert.Equal(_restaurant.CaseNumber, body.GetProperty("caseNumber").GetString());
         Assert.Equal(_entitled.Slug, body.GetProperty("marketSlug").GetString());
         Assert.Single(body.GetProperty("signals").EnumerateArray());
+        Assert.Contains(body.GetProperty("lookups").EnumerateArray(),
+            l => l.GetProperty("label").GetString() == "See what is at 100 Test St");
     }
 
     [Fact]

@@ -401,6 +401,10 @@ the digest. They never enter the fire-permit tables.
   Detroit building applications: the taxpayer name from the city's parcel file for the application's
   parcel (owner decision, 2026-12-02). It is shown as "Parcel taxpayer", earns no score points, and
   the taxpayer's mailing address is never read.
+- **How to reach them:** the detail page lists lookups the subscriber opens themselves (a web search
+  for each name, the state business registry, the agenda document, the owner of the address, the
+  planning office). `EarlyProjectLookups` builds the links; PermitTorch fetches and stores none of
+  what they show, so this is not contact enrichment.
 - **Sources:** `DevSeeder.EarlyProjectSourceIds`, all under the `detroit-mi` market with `feed = 2`.
   A record for a source that is not registered is refused, so after adding a source to the scraper,
   add it to the seeder and run the registry seed before its first run is ingested.

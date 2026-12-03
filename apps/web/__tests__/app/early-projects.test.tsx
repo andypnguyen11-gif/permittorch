@@ -96,6 +96,22 @@ describe("Early project detail page", () => {
     expect(screen.getByText(/The application itself names no one/)).toBeInTheDocument();
   });
 
+  it("lists the contact lookups as safe outbound links with their hints", async () => {
+    render(await EarlyProjectPage({ params: Promise.resolve({ id: "ep-2" }) }));
+    expect(screen.getByText("How to reach them")).toBeInTheDocument();
+    const search = screen.getByRole("link", { name: /Search the web for Test Applicant/ });
+    expect(search).toHaveAttribute("href", "https://www.google.com/search?q=%22Test%20Applicant%22%20Livonia%20MI");
+    expect(search).toHaveAttribute("target", "_blank");
+    expect(search).toHaveAttribute("rel", "noopener noreferrer");
+    expect(screen.getByText(/usually gives a phone and email/)).toBeInTheDocument();
+    expect(screen.getByText(/PermitTorch does not check or store/)).toBeInTheDocument();
+  });
+
+  it("leaves the lookups card out when the API sends none", async () => {
+    render(await EarlyProjectPage({ params: Promise.resolve({ id: "ep-1" }) }));
+    expect(screen.queryByText("How to reach them")).not.toBeInTheDocument();
+  });
+
   it("is not found for an unknown project", async () => {
     await expect(EarlyProjectPage({ params: Promise.resolve({ id: "nope" }) })).rejects.toThrow("NOT_FOUND");
   });

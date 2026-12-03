@@ -27,6 +27,10 @@ export const mockEarlyProjects: EarlyProject[] = [
     parties: [{ role: "applicant", name: "Test Applicant" }, { role: "owner", name: "Test Towers LLC" }],
     recordUrl: "https://example.gov/event/1", documentUrl: "https://example.gov/agenda/1.pdf",
     score: 75, reason: "On the Planning Commission agenda for Dec 8, 2026.", isNew: false,
+    lookups: [{
+      label: "Search the web for Test Applicant", url: "https://www.google.com/search?q=%22Test%20Applicant%22%20Livonia%20MI",
+      hint: "A company's or organization's website or business listing usually gives a phone and email.",
+    }],
   },
   {
     ...base, id: "ep-3", caseNumber: "BLD2026-00003", title: "Construct new three-story mixed-use building",
