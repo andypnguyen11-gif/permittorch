@@ -7,7 +7,14 @@ namespace PermitTorch.Api.Features.EarlyProjects;
 // parcel file for the project's parcel; no phone or email exists for these records.
 // SourceUrl: the parcel record that states a taxpayer's name; null for names on the project's own record.
 // Note: for a contractor, the trade permit that names them.
-public sealed record EarlyProjectPartyDto(string Role, string Name, string? SourceUrl = null, string? Note = null);
+// CanFindListing: the name reads as a company and a business directory is configured, so the
+// subscriber may ask for its public listing. Never true for a person's name.
+public sealed record EarlyProjectPartyDto(string Role, string Name, string? SourceUrl = null, string? Note = null,
+    bool CanFindListing = false);
+
+// Public business listings matching a company name on the project. Passed through, never stored.
+public sealed record BusinessListingDto(string Name, string? Address, string? Phone, string? Website, string? MapsUrl);
+public sealed record BusinessListingsDto(string SearchedFor, IReadOnlyList<BusinessListingDto> Listings);
 
 // A place the subscriber can look for a contact themselves; PermitTorch fetches none of them.
 public sealed record EarlyProjectLookupDto(string Label, string Url, string Hint);

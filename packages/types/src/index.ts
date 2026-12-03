@@ -188,7 +188,14 @@ export type EarlyProjectKind = "BUILDING_APPLICATION" | "PLANNING_CASE";
 // role: applicant | owner | other as the record names them; taxpayer = the city parcel file's taxpayer for the address.
 // contractor = named on a trade permit issued at the address; note says which permit.
 // sourceUrl: the parcel or permit record that states a taxpayer's or contractor's name.
-export interface EarlyProjectParty { role: string; name: string; sourceUrl?: string | null; note?: string | null; }
+export interface EarlyProjectParty {
+  role: string; name: string; sourceUrl?: string | null; note?: string | null;
+  /** The name reads as a company and its public business listing can be asked for. Never true for a person. */
+  canFindListing?: boolean;
+}
+/** A public business listing matching a company name on a project. It may be a different business. */
+export interface BusinessListing { name: string; address: string | null; phone: string | null; website: string | null; mapsUrl: string | null; }
+export interface BusinessListings { searchedFor: string; listings: BusinessListing[]; }
 export interface EarlyProject {
   id: string; marketSlug: string; marketName: string; sourceName: string;
   kind: EarlyProjectKind; kindLabel: string; caseType: string; caseTypeLabel: string;

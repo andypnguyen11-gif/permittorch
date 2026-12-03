@@ -7,6 +7,7 @@ import { handleApiError } from "@/components/app/api-errors";
 import { ScoreBadge } from "@/components/app/score-badge";
 import { SectionCard } from "@/components/app/section-card";
 import { SignalList } from "@/components/app/lead-detail/signal-list";
+import { BusinessListingLookup } from "@/components/app/early-projects/business-listing";
 import { partyRoleLabel, placeLine } from "@/components/app/early-projects/project-list";
 import { formatDate, formatRelative } from "@/components/app/format";
 import { Badge } from "@/components/ui/badge";
@@ -93,6 +94,7 @@ export default async function EarlyProjectPage({ params }: { params: Promise<{ i
                     <span>
                       <span className="font-medium text-stone-900">{party.name}</span>
                       {party.note && <span className="block text-xs text-stone-500">{party.note}</span>}
+                      {party.canFindListing && <BusinessListingLookup projectId={project.id} name={party.name} />}
                     </span>
                     <span className="flex shrink-0 items-baseline gap-3 text-stone-500">
                       {partyRoleLabel(party.role)}
@@ -112,7 +114,7 @@ export default async function EarlyProjectPage({ params }: { params: Promise<{ i
                 A trade permit contractor is named on an electrical, mechanical, plumbing or fire alarm permit issued at this address in the last year. That permit may be for a different job at the address.
               </p>
             )}
-            <p className="mt-3 text-xs text-stone-500">Names are shown as the public record prints them. These records carry no phone or email.</p>
+            <p className="mt-3 text-xs text-stone-500">Names are shown as the public record prints them. These records carry no phone or email; for a company, a business phone can be looked up from its public listing.</p>
           </SectionCard>
           {project.lookups && project.lookups.length > 0 && (
             <SectionCard title="How to reach them">

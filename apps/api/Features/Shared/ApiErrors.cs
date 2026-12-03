@@ -8,6 +8,9 @@ public static class ApiErrors
     public static IResult Forbidden(string message) => Error(message, StatusCodes.Status403Forbidden);
     public static IResult Conflict(string message) => Error(message, StatusCodes.Status409Conflict);
 
+    public static IResult TooManyRequests(string message) => Error(message, StatusCodes.Status429TooManyRequests);
+    public static IResult Unavailable(string message) => Error(message, StatusCodes.Status503ServiceUnavailable);
+
     private static IResult Error(string message, int statusCode) =>
         Results.Json(new ErrorResponse(message), ApiJson.Options, statusCode: statusCode);
 }

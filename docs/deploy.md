@@ -385,7 +385,10 @@ Order:
    The first lists leads per source, kind (0 new home, 1 ADU, 2 addition) and standing (0 open,
    1 sprinkler permit filed, 2 check unavailable, 3 no longer listed). The second must return 0.
 
-## Early projects (subscribers)
+## Early projects
+
+**Business phone lookup.** Set `GOOGLE_PLACES_API_KEY` on the api service (a Google Cloud key restricted to Places API (New)) to offer "Find business phone" beside company names. Without it the button is not shown. Each click is one paid Text Search request; `BusinessListings__DailyLimit` (default 150) caps the day's total. A person's name is never looked up and nothing is stored.
+ (subscribers)
 
 Projects found before any fire-protection permit: Detroit building applications still in plan review
 and planning-commission agenda cases from the cities around it. They come from a separate private

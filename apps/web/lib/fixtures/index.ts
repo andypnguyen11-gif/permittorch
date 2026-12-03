@@ -5,6 +5,7 @@
 // NOTE: getMarkets/getMarketStats are intentionally ABSENT — lib/api.ts's
 // mock branch imports mockMarkets/mockMarketStats from ./markets (WS3-owned).
 import type {
+  BusinessListings,
   AccountMe, AdminSource, DigestFrequency, EarlyProject, EarlyProjectsResponse, EmailPreferences, FeedbackInput, LeadDetail, LeadsResponse,
   Market, Paged, PlanTier, PreSprinklerLead, PreSprinklerMarket, Removal, RemovalPreview, RemovalRecord,
   SavedLeadItem, SavedLeadStatus, ScraperRunSummary, LeadOutcomeReport,
@@ -137,6 +138,13 @@ export async function getEarlyProjects(params: EarlyProjectsQuery): Promise<Earl
     lastCheckedAt: "2026-12-02T06:30:00Z",
   };
 }
+export async function getBusinessListings(name: string): Promise<BusinessListings> {
+  return {
+    searchedFor: name,
+    listings: [{ name: "M&M Electric", address: "1200 Example Ave, Detroit, MI 48201", phone: "(313) 555-0100", website: "https://example.com", mapsUrl: "https://maps.google.com/?q=M%26M+Electric" }],
+  };
+}
+
 export async function getEarlyProject(id: string): Promise<EarlyProject> {
   const project = mockEarlyProjects.find((p) => p.id === id);
   if (!project) throw new ApiError("Not found", 404);

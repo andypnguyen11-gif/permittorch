@@ -1,4 +1,5 @@
 import type {
+  BusinessListings,
   AccountMe,
   AdminSource,
   ContractorStatus,
@@ -405,6 +406,12 @@ export async function getEarlyProjects(params: EarlyProjectsQuery, token: string
     page: params.page, pageSize: params.pageSize,
   });
   return apiFetch<EarlyProjectsResponse>(`/api/early-projects${qs}`, {}, token);
+}
+
+export async function getBusinessListings(projectId: string, name: string, token: string): Promise<BusinessListings> {
+  if (isMock()) return (await fixtures()).getBusinessListings(name);
+  return apiFetch<BusinessListings>(
+    `/api/early-projects/${encodeURIComponent(projectId)}/business-listings?name=${encodeURIComponent(name)}`, {}, token);
 }
 
 export async function getEarlyProject(id: string, token: string): Promise<EarlyProject> {
