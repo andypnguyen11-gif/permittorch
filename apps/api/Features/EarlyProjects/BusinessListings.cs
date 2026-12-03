@@ -41,6 +41,9 @@ public static partial class BusinessNames
 /// restart resets it, which only ever allows a few more.</summary>
 public sealed class BusinessLookupBudget(int dailyLimit, TimeProvider clock)
 {
+    /// <summary>30 a day is at most 930 a month: inside the directory's 1,000 free requests.</summary>
+    public const int DefaultDailyLimit = 30;
+
     private readonly object _gate = new();
     private DateOnly _day;
     private int _used;

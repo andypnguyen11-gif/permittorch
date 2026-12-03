@@ -68,7 +68,7 @@ public static class PipelineSetup
             sp.GetRequiredService<IHttpClientFactory>().CreateClient(GooglePlacesBusinessDirectory.HttpClientName),
             sp.GetRequiredService<IConfiguration>()));
         services.AddSingleton(new BusinessLookupBudget(
-            configuration.GetValue("BusinessListings:DailyLimit", 150), TimeProvider.System));
+            configuration.GetValue("BusinessListings:DailyLimit", BusinessLookupBudget.DefaultDailyLimit), TimeProvider.System));
 
         // Pipeline:Enabled=false keeps the API serving (and the pipeline services resolvable)
         // without any background ingestion, monitoring, or rescoring — e.g. for a read-only
