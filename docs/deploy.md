@@ -397,6 +397,10 @@ the digest. They never enter the fire-permit tables.
 - **Variable (api service):** `APIFY_EARLY_PROJECTS_TASK_ID=1spW05SQVw3l8oq4g`. It uses the same
   `APIFY_TOKEN`. While it is unset the early-projects ingestion does not run. Its runs are recorded in
   `scraper_runs` with `feed = 2` and show as "Early projects" on the admin runs page.
+- **Names:** a party is a name the record itself states. The one exception is role `taxpayer` on
+  Detroit building applications: the taxpayer name from the city's parcel file for the application's
+  parcel (owner decision, 2026-12-02). It is shown as "Parcel taxpayer", earns no score points, and
+  the taxpayer's mailing address is never read.
 - **Sources:** `DevSeeder.EarlyProjectSourceIds`, all under the `detroit-mi` market with `feed = 2`.
   A record for a source that is not registered is refused, so after adding a source to the scraper,
   add it to the seeder and run the registry seed before its first run is ingested.

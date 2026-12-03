@@ -15,7 +15,7 @@ public sealed record DigestLead(
 /// who the record names. Built by the API, so the email holds no rule of its own.</summary>
 public sealed record DigestProject(
     int Score, string StageLabel, string Title, string? Street, string? City, string? State,
-    IReadOnlyList<string> Parties, string MarketName);
+    IReadOnlyList<string> Parties, string MarketName, IReadOnlyList<string>? ParcelTaxpayers = null);
 
 /// <summary>Simple HTML digest per PRD §19. Pure and unit-testable.</summary>
 public static class DigestEmailBuilder
@@ -65,6 +65,9 @@ public static class DigestEmailBuilder
             if (project.Parties.Count > 0)
                 html.Append("<br/>Named on the record: ")
                     .Append(WebUtility.HtmlEncode(string.Join("; ", project.Parties.Take(3))));
+            if (project.ParcelTaxpayers is { Count: > 0 } taxpayers)
+                html.Append("<br/>Taxpayer on the city parcel file: ")
+                    .Append(WebUtility.HtmlEncode(string.Join("; ", taxpayers.Take(2))));
             html.Append("</p>");
         }
         html.Append("<p><a href=\"").Append(origin).Append("/app/early-projects\"><strong>View All Early Projects</strong></a></p>");

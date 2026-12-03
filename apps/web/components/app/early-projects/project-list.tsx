@@ -5,7 +5,7 @@ import { ScoreBadge } from "@/components/app/score-badge";
 import { Badge } from "@/components/ui/badge";
 
 export const partyRoleLabel = (role: string): string =>
-  role === "applicant" ? "Applicant" : role === "owner" ? "Owner" : "Named";
+  role === "applicant" ? "Applicant" : role === "owner" ? "Owner" : role === "taxpayer" ? "Parcel taxpayer" : "Named";
 
 export function placeLine(project: Pick<EarlyProject, "street" | "city" | "state">): string {
   return [project.street, project.city, project.state].filter(Boolean).join(", ");

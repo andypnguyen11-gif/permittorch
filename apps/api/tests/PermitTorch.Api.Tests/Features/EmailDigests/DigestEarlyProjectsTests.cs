@@ -83,6 +83,21 @@ public class DigestEarlyProjectsTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_parcel_taxpayer_is_named_as_that_and_not_as_a_name_on_the_record()
+    {
+        var (user, _, early) = await SeedSubscriberAsync(withFireLead: false);
+        var project = Project(early, "BLD-TAXPAYER", 70, Now.AddHours(-2));
+        project.Parties = """[{"role":"taxpayer","name":"TEST HOLDINGS LLC"}]""";
+        await factory.SeedAsync(db => db.Add(project));
+
+        var resend = await RunOnceAsync();
+
+        var sent = Assert.Single(resend.Sent, s => s.To == user.Email);
+        Assert.Contains("Taxpayer on the city parcel file: TEST HOLDINGS LLC", sent.Html);
+        Assert.DoesNotContain("Named on the record", sent.Html);
+    }
+
+    [Fact]
     public async Task A_digest_with_both_lists_early_projects_before_fire_leads()
     {
         var (user, market, early) = await SeedSubscriberAsync(withFireLead: true);

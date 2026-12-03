@@ -83,7 +83,7 @@ export default async function EarlyProjectPage({ params }: { params: Promise<{ i
               {!project.recordUrl && !project.documentUrl && <RecordLink href={project.portalUrl} label="Open the source" />}
             </div>
           </SectionCard>
-          <SectionCard title="Named on the record">
+          <SectionCard title="Names">
             {project.parties.length === 0 ? (
               <p className="text-sm text-stone-500">This record names no applicant or owner.</p>
             ) : (
@@ -95,6 +95,11 @@ export default async function EarlyProjectPage({ params }: { params: Promise<{ i
                   </li>
                 ))}
               </ul>
+            )}
+            {project.parties.some((party) => party.role === "taxpayer") && (
+              <p className="mt-3 text-xs text-stone-500">
+                The parcel taxpayer is the name on the city&apos;s parcel file for this address. The application itself names no one, and the taxpayer may not be the party behind the project.
+              </p>
             )}
             <p className="mt-3 text-xs text-stone-500">Names are shown as the public record prints them. These records carry no phone or email.</p>
           </SectionCard>

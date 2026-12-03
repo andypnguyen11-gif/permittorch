@@ -6,12 +6,19 @@ using PermitTorch.Api.Infrastructure.EarlyProjects;
 
 namespace PermitTorch.Api.Features.EarlyProjects;
 
-/// <summary>A party as the record itself names it. Never looked up anywhere else.</summary>
+/// <summary>A party as the record itself names it. The one exception is <see cref="Taxpayer"/>:
+/// the taxpayer of record on the city's parcel file for the project's parcel (owner decision,
+/// 2026-12-02). It is a different public record and is always labelled as such, never as the
+/// applicant or owner the record names.</summary>
 public sealed record EarlyProjectParty(string Role, string Name)
 {
     public const string Applicant = "applicant";
     public const string Owner = "owner";
     public const string Other = "other";
+    public const string Taxpayer = "taxpayer";
+
+    /// <summary>True when the project's own record states this name.</summary>
+    public bool OnRecord => Role != Taxpayer;
 }
 
 /// <summary>A dataset item, checked and in the stored project's terms. Null fields mean the
@@ -105,6 +112,7 @@ public sealed record EarlyProjectRecord(
     {
         EarlyProjectParty.Applicant => EarlyProjectParty.Applicant,
         EarlyProjectParty.Owner => EarlyProjectParty.Owner,
+        EarlyProjectParty.Taxpayer => EarlyProjectParty.Taxpayer,
         _ => EarlyProjectParty.Other,
     };
 

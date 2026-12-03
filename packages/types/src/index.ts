@@ -181,6 +181,7 @@ export interface PreSprinklerMarket { slug: string; name: string; }
  *  or a case on a planning body's agenda. Labels and the stage line come from the API. */
 export type EarlyProjectKind = "BUILDING_APPLICATION" | "PLANNING_CASE";
 /** A name the public record itself states. These records carry no phone or email. */
+// role: applicant | owner | other as the record names them; taxpayer = the city parcel file's taxpayer for the address.
 export interface EarlyProjectParty { role: string; name: string; }
 export interface EarlyProject {
   id: string; marketSlug: string; marketName: string; sourceName: string;
