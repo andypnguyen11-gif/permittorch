@@ -31,6 +31,10 @@ export const mockEarlyProjects: EarlyProject[] = [
       label: "Search the web for Test Applicant", url: "https://www.google.com/search?q=%22Test%20Applicant%22%20Livonia%20MI",
       hint: "A company's or organization's website or business listing usually gives a phone and email.",
     }],
+    contacts: [
+      { role: "applicant", name: "Test Applicant", reason: "This record names them." },
+      { role: "owner", name: "Test Towers LLC", reason: "This record names them." },
+    ],
   },
   {
     ...base, id: "ep-3", caseNumber: "BLD2026-00003", title: "Construct new three-story mixed-use building",
@@ -38,6 +42,17 @@ export const mockEarlyProjects: EarlyProject[] = [
     parties: [
       { role: "taxpayer", name: "TEST HOLDINGS LLC", sourceUrl: "https://example.gov/parcel/1" },
       { role: "contractor", name: "Test Electric Inc", sourceUrl: "https://example.gov/permit/ELE-1", note: "Electrical Permit ELE2026-00002, issued 2026-10-06", canFindListing: true },
+    ],
+    contacts: [
+      {
+        role: "contractor", name: "Test Electric Inc", sourceUrl: "https://example.gov/permit/ELE-1",
+        note: "Electrical Permit ELE2026-00002, issued 2026-10-06", canFindListing: true,
+        reason: "Named on a trade permit issued at this address, which may be for a different job there. A contractor on site can usually say who is running the work.",
+      },
+      {
+        role: "taxpayer", name: "TEST HOLDINGS LLC", sourceUrl: "https://example.gov/parcel/1",
+        reason: "The name on the city's parcel file. It may be a holding company rather than the party behind the project.",
+      },
     ],
   },
 ];

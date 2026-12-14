@@ -76,7 +76,7 @@ describe("Early project detail page", () => {
     render(await EarlyProjectPage({ params: Promise.resolve({ id: "ep-2" }) }));
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Site plan approval");
-    expect(screen.getByText("Test Towers LLC")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Names" })).getByText("Test Towers LLC")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /Open the parcel record/ })).not.toBeInTheDocument();
     expect(screen.getByText("Why this is a 75")).toBeInTheDocument();
     const record = screen.getByRole("link", { name: /Open the public record/ });
@@ -92,15 +92,16 @@ describe("Early project detail page", () => {
 
   it("labels a parcel taxpayer as that and says the application names no one", async () => {
     render(await EarlyProjectPage({ params: Promise.resolve({ id: "ep-3" }) }));
-    expect(screen.getByText("TEST HOLDINGS LLC")).toBeInTheDocument();
-    expect(screen.getByText("Parcel taxpayer")).toBeInTheDocument();
-    const parcel = screen.getByRole("link", { name: /Open the parcel record/ });
+    const names = within(screen.getByRole("region", { name: "Names" }));
+    expect(names.getByText("TEST HOLDINGS LLC")).toBeInTheDocument();
+    expect(names.getByText("Parcel taxpayer")).toBeInTheDocument();
+    const parcel = names.getByRole("link", { name: /Open the parcel record/ });
     expect(parcel).toHaveAttribute("href", "https://example.gov/parcel/1");
     expect(parcel).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText(/The application itself names no one/)).toBeInTheDocument();
-    expect(screen.getByText("Test Electric Inc")).toBeInTheDocument();
-    expect(screen.getByText("Electrical Permit ELE2026-00002, issued 2026-10-06")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Open the permit/ })).toHaveAttribute("href", "https://example.gov/permit/ELE-1");
+    expect(names.getByText("Test Electric Inc")).toBeInTheDocument();
+    expect(names.getByText("Electrical Permit ELE2026-00002, issued 2026-10-06")).toBeInTheDocument();
+    expect(names.getByRole("link", { name: /Open the permit/ })).toHaveAttribute("href", "https://example.gov/permit/ELE-1");
     expect(screen.getByText(/may be for a different job at the address/)).toBeInTheDocument();
   });
 
@@ -118,6 +119,45 @@ describe("Early project detail page", () => {
   it("leaves the lookups card out when the API sends none", async () => {
     render(await EarlyProjectPage({ params: Promise.resolve({ id: "ep-1" }) }));
     expect(screen.queryByText("How to reach them")).not.toBeInTheDocument();
+  });
+
+  it("leads with who to call, in the API's order, each with what the record shows", async () => {
+    render(await EarlyProjectPage({ params: Promise.resolve({ id: "ep-3" }) }));
+
+    const card = screen.getByRole("region", { name: "Who to call" });
+    const rows = within(card).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText("Test Electric Inc")).toBeInTheDocument();
+    expect(within(rows[0]).getByText("Trade permit contractor · Electrical Permit ELE2026-00002, issued 2026-10-06")).toBeInTheDocument();
+    expect(within(rows[0]).getByText(/A contractor on site can usually say who is running the work/)).toBeInTheDocument();
+    expect(within(rows[0]).getByRole("button", { name: "Find business phone" })).toBeInTheDocument();
+    expect(within(rows[1]).getByText("TEST HOLDINGS LLC")).toBeInTheDocument();
+    expect(within(rows[1]).queryByRole("button", { name: "Find business phone" })).not.toBeInTheDocument();
+    // The lookup is offered once, where the name is first shown.
+    expect(screen.getAllByRole("button", { name: "Find business phone" })).toHaveLength(1);
+    // The card comes before the record itself.
+    const regions = screen.getAllByRole("region").map((region) => region.getAttribute("aria-labelledby"));
+    expect(regions.indexOf(card.getAttribute("aria-labelledby")))
+      .toBeLessThan(regions.indexOf(screen.getByRole("region", { name: "What the record says" }).getAttribute("aria-labelledby")));
+  });
+
+  it("says the record names no one to call rather than leaving the card out", async () => {
+    render(await EarlyProjectPage({ params: Promise.resolve({ id: "ep-1" }) }));
+    expect(within(screen.getByRole("region", { name: "Who to call" })).getByText("This record names no one to call.")).toBeInTheDocument();
+  });
+
+  it("puts the ways to find a contact above the record", async () => {
+    render(await EarlyProjectPage({ params: Promise.resolve({ id: "ep-2" }) }));
+    const regions = screen.getAllByRole("region").map((region) => region.getAttribute("aria-labelledby"));
+    const at = (name: string) => regions.indexOf(screen.getByRole("region", { name }).getAttribute("aria-labelledby"));
+    expect(at("Who to call")).toBeLessThan(at("How to reach them"));
+    expect(at("How to reach them")).toBeLessThan(at("What the record says"));
+  });
+
+  it("calls a building application's link the city's data, not a public record page", async () => {
+    render(await EarlyProjectPage({ params: Promise.resolve({ id: "ep-1" }) }));
+    expect(screen.getByRole("link", { name: /Open the city's data for this application/ })).toHaveAttribute("href", "https://example.gov/record/1");
+    expect(screen.queryByRole("link", { name: /Open the public record/ })).not.toBeInTheDocument();
   });
 
   it("is not found for an unknown project", async () => {
