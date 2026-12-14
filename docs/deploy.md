@@ -407,6 +407,10 @@ the digest. They never enter the fire-permit tables.
   Role `contractor` is the same kind of exception: the contractor named on an electrical,
   mechanical, plumbing or fire alarm permit Detroit issued at the parcel in the last year, shown as
   "Trade permit contractor" with the permit that names them. It earns no score points either.
+- **Who to call:** the detail page opens with up to three names in the order to try them: a name
+  the record itself states, then the contractor on the newest trade permit, then the parcel
+  taxpayer, each with what the record shows about it. A contractor on a fire permit is left out.
+  `EarlyProjectContacts` orders them; nothing is looked up.
 - **How to reach them:** the detail page lists lookups the subscriber opens themselves (a web search
   for each name, the state business registry, the agenda document, the owner of the address, the
   planning office). `EarlyProjectLookups` builds the links; PermitTorch fetches and stores none of

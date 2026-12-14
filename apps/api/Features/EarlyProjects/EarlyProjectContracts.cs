@@ -19,6 +19,10 @@ public sealed record BusinessListingsDto(string SearchedFor, IReadOnlyList<Busin
 // A place the subscriber can look for a contact themselves; PermitTorch fetches none of them.
 public sealed record EarlyProjectLookupDto(string Label, string Url, string Hint);
 
+// A name on the project in the order to try it: Reason says what the record shows about it.
+public sealed record EarlyProjectContactDto(string Role, string Name, string Reason, string? SourceUrl = null,
+    string? Note = null, bool CanFindListing = false);
+
 public sealed record EarlyProjectSignalDto(string SignalType, string Description, int Weight);
 
 public sealed record EarlyProjectDto(
@@ -31,7 +35,8 @@ public sealed record EarlyProjectDto(
     string? RecordUrl, string? DocumentUrl, string? PortalUrl,
     int Score, string Reason, bool IsNew, DateTime FirstSeenAt, DateTime LastSeenAt,
     IReadOnlyList<EarlyProjectSignalDto>? Signals = null,
-    IReadOnlyList<EarlyProjectLookupDto>? Lookups = null);
+    IReadOnlyList<EarlyProjectLookupDto>? Lookups = null,
+    IReadOnlyList<EarlyProjectContactDto>? Contacts = null);
 
 public sealed record EarlyProjectCityDto(string City, string? State, int Count);
 

@@ -210,6 +210,14 @@ export interface EarlyProject {
   signals: LeadSignal[] | null;
   /** Only on the detail response: places the subscriber can look for a contact themselves. */
   lookups?: EarlyProjectLookup[] | null;
+  /** Only on the detail response: the names on the project in the order to try them. */
+  contacts?: EarlyProjectContact[] | null;
+}
+/** A name on the project and what the record shows about it. The order is the API's. */
+export interface EarlyProjectContact {
+  role: string; name: string; reason: string; sourceUrl?: string | null; note?: string | null;
+  /** The name reads as a company and its public business listing can be asked for. Never true for a person. */
+  canFindListing?: boolean;
 }
 export interface EarlyProjectLookup { label: string; url: string; hint: string; }
 export interface EarlyProjectCity { city: string; state: string | null; count: number; }
