@@ -24,6 +24,8 @@ public sealed class EarlyProjectScoringOptions
         [EarlyProjectSignals.PartyNamed] = 5,
         [EarlyProjectSignals.TradeContractorNamed] = 10,
         [EarlyProjectSignals.FirePermitAtAddress] = -15,
+        [EarlyProjectSignals.HousingAwarded] = 25,
+        [EarlyProjectSignals.HousingApplied] = 10,
         [EarlyProjectSignals.SingleFamily] = -30,
         [EarlyProjectSignals.MinorWork] = -30,
         [EarlyProjectSignals.Stale] = -20,
@@ -35,6 +37,9 @@ public sealed class EarlyProjectScoringOptions
     public int StaleAfterDays { get; set; } = 120;
     /// <summary>No date on the record for this long takes the project off the list.</summary>
     public int AgedAfterDays { get; set; } = 270;
+    /// <summary>The same for a project on the state's housing lists, which come out twice a year and
+    /// run well ahead of the building permits. Such a project never loses points for being idle.</summary>
+    public int HousingAgedAfterDays { get; set; } = 540;
     public int LargeUnits { get; set; } = 20;
     public int LargeStories { get; set; } = 3;
     public int LargeSquareFeet { get; set; } = 10_000;
@@ -60,6 +65,8 @@ public static class EarlyProjectSignals
     public const string PartyNamed = "PARTY_NAMED";
     public const string TradeContractorNamed = "TRADE_CONTRACTOR_NAMED";
     public const string FirePermitAtAddress = "FIRE_PERMIT_AT_ADDRESS";
+    public const string HousingAwarded = "HOUSING_AWARDED";
+    public const string HousingApplied = "HOUSING_APPLIED";
     public const string SingleFamily = "SINGLE_FAMILY";
     public const string MinorWork = "MINOR_WORK";
     public const string Stale = "STALE";

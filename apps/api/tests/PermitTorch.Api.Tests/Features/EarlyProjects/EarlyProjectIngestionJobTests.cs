@@ -275,6 +275,49 @@ public class EarlyProjectIngestionJobTests(PostgresFixture fixture)
         Assert.Equal(EarlyProjectIngestionJob.FailedRunStatus, recorded!.Status);
         Assert.Equal(SourceFeed.EarlyProjects, recorded.Feed);
     }
+
+    [Fact]
+    public async Task A_housing_award_with_an_application_at_its_address_is_listed_once_whichever_came_first()
+    {
+        var detroit = await SeedSourceAsync();
+        var housing = await SeedSourceAsync();
+        // A street of its own: other tests share this database.
+        var street = $"Q{Guid.NewGuid():N}"[..10];
+        var award = HousingCredit(housing.Jurisdiction, "Q1", address: $"7225, 7251 and 7263 {street} Street");
+
+        await IngestAsync(null, award);
+        Assert.Equal(EarlyProjectStanding.Open, (await ProjectAsync(housing, "Q1"))!.Standing);
+
+        await IngestAsync(null, Application(detroit.Jurisdiction, "BLD-H-1", street: $"7251 {street} St"));
+        Assert.Equal(EarlyProjectStanding.ListedElsewhere, (await ProjectAsync(housing, "Q1"))!.Standing);
+        Assert.Equal(EarlyProjectStanding.Open, (await ProjectAsync(detroit, "BLD-H-1"))!.Standing);
+
+        // Reading the award again must not list it a second time.
+        await IngestAsync(null, award);
+        Assert.Equal(EarlyProjectStanding.ListedElsewhere, (await ProjectAsync(housing, "Q1"))!.Standing);
+    }
+
+    [Fact]
+    public async Task A_phone_on_the_removal_list_is_never_stored()
+    {
+        var source = await SeedSourceAsync();
+        var phone = $"(555) {Random.Shared.Next(200, 999)}-{Random.Shared.Next(1000, 9999)}";
+        await using (var db = fixture.CreateContext())
+        {
+            db.Add(new Removal
+            {
+                Id = Guid.NewGuid(), Kind = RemovalKind.Phone, Value = phone,
+                MatchKey = PermitTorch.Api.Domain.Removals.RemovalKeys.Phone(phone)!, CreatedAt = DateTime.UtcNow,
+            });
+            await db.SaveChangesAsync();
+        }
+        var raw = HousingCredit(source.Jurisdiction, "Q2");
+        await IngestAsync(null, raw with { Parties = [raw.Parties![0] with { Phone = phone }] });
+
+        var party = Assert.Single(EarlyProjectRecord.ReadParties((await ProjectAsync(source, "Q2"))!.Parties));
+        Assert.Equal("Robin Q. Example", party.Name);
+        Assert.Null(party.Phone);
+    }
 }
 
 [Collection("postgres")]
@@ -310,5 +353,34 @@ public class EarlyProjectRescoringJobTests(PostgresFixture fixture)
         Assert.Equal(Math.Clamp(storedRecent.Signals.Sum(s => s.Weight), 0, 100), storedRecent.Score);
         Assert.Contains(storedRecent.Signals, s => s.SignalType == EarlyProjectSignals.Fresh);
         Assert.Equal(EarlyProjectStanding.Aged, stored.Single(p => p.CaseNumber == "BLD-OLD").Standing);
+    }
+
+    [Fact]
+    public async Task A_phone_removed_after_it_was_stored_is_blanked_on_the_next_pass()
+    {
+        var phone = $"(555) {Random.Shared.Next(200, 999)}-{Random.Shared.Next(1000, 9999)}";
+        await using var db = fixture.CreateContext();
+        var market = new Market { Id = Guid.NewGuid(), Name = "Metro Detroit", City = "Detroit", State = "MI", Slug = $"detroit-{Guid.NewGuid():N}", Active = true };
+        var source = EarlyProjectTestData.Source(market, $"early-{Guid.NewGuid():N}");
+        var housing = Stored(source, "Q-REMOVED", EarlyProjectKind.HousingCredit, parties:
+            $$"""[{"role":"contact","name":"Robin Q. Example","phone":"{{phone}}"}]""");
+        db.AddRange(market, source, housing, new Removal
+        {
+            Id = Guid.NewGuid(), Kind = RemovalKind.Phone, Value = phone,
+            MatchKey = PermitTorch.Api.Domain.Removals.RemovalKeys.Phone(phone)!, CreatedAt = DateTime.UtcNow,
+        });
+        await db.SaveChangesAsync();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<AppDbContext>(o => o.UseNpgsql(fixture.ConnectionString));
+        await using var sp = services.BuildServiceProvider();
+        await new EarlyProjectRescoringJob(sp.GetRequiredService<IServiceScopeFactory>(),
+            new EarlyProjectScoringEngine(new EarlyProjectScoringOptions()), new ConfigurationBuilder().Build(),
+            NullLogger<EarlyProjectRescoringJob>.Instance).RescoreOnceAsync(DateTime.UtcNow, CancellationToken.None);
+
+        await using var read = fixture.CreateContext();
+        var stored = await read.EarlyProjects.AsNoTracking().SingleAsync(p => p.Id == housing.Id);
+        Assert.Null(Assert.Single(EarlyProjectRecord.ReadParties(stored.Parties)).Phone);
     }
 }

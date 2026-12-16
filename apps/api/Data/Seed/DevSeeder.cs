@@ -347,6 +347,7 @@ public static class DevSeeder
         ("garden-city-planning-agenda", "detroit-mi", "Garden City Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
         ("lincoln-park-planning-agenda", "detroit-mi", "Lincoln Park Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
         ("wayne-planning-agenda", "detroit-mi", "Wayne Planning Commission agendas (CivicPlus AgendaCenter)", "agendacenter"),
+        ("mshda-housing-credit-projects", "detroit-mi", "Michigan housing tax credit lists (MSHDA)", "mshda-lihtc"),
         // END early-project sources
     };
 
@@ -368,7 +369,7 @@ public static class DevSeeder
         "sterling-heights-planning-agenda", "canton-township-planning-agenda", "westland-planning-agenda",
         "waterford-township-planning-agenda", "taylor-planning-agenda", "pittsfield-township-planning-agenda",
         "st-clair-shores-planning-agenda", "garden-city-planning-agenda", "lincoln-park-planning-agenda",
-        "wayne-planning-agenda",
+        "wayne-planning-agenda", "mshda-housing-credit-projects",
     };
     // END early-project ids
 

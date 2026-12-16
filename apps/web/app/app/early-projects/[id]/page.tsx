@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, MapPin } from "lucide-react";
+import { ArrowLeft, ExternalLink, MapPin, Phone } from "lucide-react";
 import { getEarlyProject } from "@/lib/api";
 import { getApiToken } from "@/components/app/get-token";
 import { handleApiError } from "@/components/app/api-errors";
@@ -8,7 +8,7 @@ import { ScoreBadge } from "@/components/app/score-badge";
 import { SectionCard } from "@/components/app/section-card";
 import { SignalList } from "@/components/app/lead-detail/signal-list";
 import { BusinessListingLookup } from "@/components/app/early-projects/business-listing";
-import { partyRoleLabel, placeLine } from "@/components/app/early-projects/project-list";
+import { partyRoleLabel, partySourceLabel, placeLine } from "@/components/app/early-projects/project-list";
 import { formatDate, formatRelative } from "@/components/app/format";
 import { Badge } from "@/components/ui/badge";
 
@@ -77,8 +77,13 @@ export default async function EarlyProjectPage({ params }: { params: Promise<{ i
                   <li key={`${contact.role}:${contact.name}`} className="text-sm">
                     <span className="flex flex-wrap items-baseline justify-between gap-x-4">
                       <span className="font-medium text-stone-900">{contact.name}</span>
-                      <RecordLink href={contact.sourceUrl ?? null} label={contact.role === "contractor" ? "Open the permit" : "Open the parcel record"} />
+                      <RecordLink href={contact.sourceUrl ?? null} label={partySourceLabel(contact.role)} />
                     </span>
+                    {contact.phone && (
+                      <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className={link}>
+                        <Phone className="size-3.5" aria-hidden />{contact.phone}
+                      </a>
+                    )}
                     <span className="block text-xs text-stone-500">{[partyRoleLabel(contact.role), contact.note].filter(Boolean).join(" · ")}</span>
                     <span className="mt-0.5 block text-xs text-stone-600">{contact.reason}</span>
                     {contact.canFindListing && <BusinessListingLookup projectId={project.id} name={contact.name} />}
@@ -134,7 +139,7 @@ export default async function EarlyProjectPage({ params }: { params: Promise<{ i
                     </span>
                     <span className="flex shrink-0 items-baseline gap-3 text-stone-500">
                       {partyRoleLabel(party.role)}
-                      <RecordLink href={party.sourceUrl ?? null} label={party.role === "contractor" ? "Open the permit" : "Open the parcel record"} />
+                      <RecordLink href={party.sourceUrl ?? null} label={partySourceLabel(party.role)} />
                     </span>
                   </li>
                 ))}
@@ -150,7 +155,7 @@ export default async function EarlyProjectPage({ params }: { params: Promise<{ i
                 A trade permit contractor is named on an electrical, mechanical, plumbing or fire alarm permit issued at this address in the last year. That permit may be for a different job at the address.
               </p>
             )}
-            <p className="mt-3 text-xs text-stone-500">Names are shown as the public record prints them. These records carry no phone or email; for a company, a business phone can be looked up from its public listing.</p>
+            <p className="mt-3 text-xs text-stone-500">Names are shown as the public record prints them. A phone is shown only where a public record prints one; for a company, a business phone can be looked up from its public listing.</p>
           </SectionCard>
         </div>
         <div className="space-y-6">

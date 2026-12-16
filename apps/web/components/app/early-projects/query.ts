@@ -6,6 +6,7 @@ export type SearchParams = Record<string, string | string[] | undefined>;
 export const EARLY_PROJECT_KINDS: { value: EarlyProjectKind; label: string }[] = [
   { value: "BUILDING_APPLICATION", label: "Building applications" },
   { value: "PLANNING_CASE", label: "Planning cases" },
+  { value: "HOUSING_CREDIT", label: "State housing projects" },
 ];
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.trim() || undefined;

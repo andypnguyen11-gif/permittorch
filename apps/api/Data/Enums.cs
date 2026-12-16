@@ -49,17 +49,20 @@ public enum LeadStanding
 public enum SourceFeed { Fire, PreSprinkler, EarlyProjects }
 
 // What an early project record is: a building permit application the city is still reviewing, or a
-// case on a planning body's agenda.
-public enum EarlyProjectKind { BuildingApplication, PlanningCase }
+// case on a planning body's agenda, or a project on the state's housing tax credit lists.
+// Stored as an integer: only ever append.
+public enum EarlyProjectKind { BuildingApplication, PlanningCase, HousingCredit }
 // What the record asks for, as the scraper read it from the record's own words.
 public enum EarlyProjectCaseType
 {
     SitePlan, SpecialLandUse, Rezoning, PlannedDevelopment, SubdivisionCondo, Variance,
-    NewConstruction, Addition, Alteration, ChangeOfUse, Other,
+    NewConstruction, Addition, Alteration, ChangeOfUse, Other, AffordableHousing,
 }
 // Open projects are listed. LowRelevance: the record describes work that rarely involves a fire
 // system (a house, a re-roof, a sign). Aged: nothing has happened on it for a long time.
-public enum EarlyProjectStanding { Open, LowRelevance, Aged }
+// ListedElsewhere: a state housing project with an open application or planning case at its address;
+// that record is listed and carries its contact, so the project appears once.
+public enum EarlyProjectStanding { Open, LowRelevance, Aged, ListedElsewhere }
 
 // What a pre-sprinkler building permit is for, as the scraper classified it from the city's record.
 public enum PreSprinklerKind { NewHome, Adu, Addition }

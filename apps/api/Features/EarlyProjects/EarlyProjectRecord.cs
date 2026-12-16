@@ -12,13 +12,18 @@ namespace PermitTorch.Api.Features.EarlyProjects;
 /// <see cref="Contractor"/>, the contractor named on a trade permit issued at the parcel.</summary>
 /// <param name="SourceUrl">The parcel or permit record that states a taxpayer's or contractor's name.</param>
 /// <param name="Note">For a contractor, the permit that names them.</param>
-public sealed record EarlyProjectParty(string Role, string Name, string? SourceUrl = null, string? Note = null)
+/// <param name="Phone">For a <see cref="Contact"/>, the phone the same government list prints beside
+/// them (owner decision, 2026-12-15). Null for every other role.</param>
+public sealed record EarlyProjectParty(string Role, string Name, string? SourceUrl = null, string? Note = null,
+    string? Phone = null)
 {
     public const string Applicant = "applicant";
     public const string Owner = "owner";
     public const string Other = "other";
     public const string Taxpayer = "taxpayer";
     public const string Contractor = "contractor";
+    /// <summary>The owner's contact person as the state's housing tax credit list prints them.</summary>
+    public const string Contact = "contact";
 
     /// <summary>True when the project's own record states this name.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -44,6 +49,7 @@ public sealed record EarlyProjectRecord(
     public const int MaxDescription = 4000;
     public const int MaxParties = 8;
     public const int MaxNote = 200;
+    public const int MaxPhone = 40;
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -63,13 +69,15 @@ public sealed record EarlyProjectRecord(
         {
             case "building_application": kind = EarlyProjectKind.BuildingApplication; break;
             case "planning_case": kind = EarlyProjectKind.PlanningCase; break;
+            case "housing_credit": kind = EarlyProjectKind.HousingCredit; break;
             default: problem = $"unknown kind '{raw.Kind}'"; return null;
         }
 
         var parties = (raw.Parties ?? [])
             .Where(p => p is not null && Clean(p.Name) is { Length: <= 200 })
             .Select(p => new EarlyProjectParty(ParseRole(p.Role), Clean(p.Name)!, Url(p.SourceUrl),
-                Clean(p.Note) is { } note ? (note.Length > MaxNote ? note[..MaxNote] : note) : null))
+                Clean(p.Note) is { } note ? (note.Length > MaxNote ? note[..MaxNote] : note) : null,
+                ParseRole(p.Role) == EarlyProjectParty.Contact && Clean(p.Phone) is { Length: <= MaxPhone } phone ? phone : null))
             .DistinctBy(p => (p.Role, p.Name, p.Note))
             .Take(MaxParties)
             .ToList();
@@ -101,9 +109,11 @@ public sealed record EarlyProjectRecord(
         catch (JsonException) { return []; }
     }
 
-    /// <summary>The parties that may be stored: a name on the removal list is dropped.</summary>
+    /// <summary>The parties that may be stored: a name on the removal list is dropped, and a phone
+    /// on it is blanked.</summary>
     public static string WriteParties(IEnumerable<EarlyProjectParty> parties, RemovalSet removals) =>
-        JsonSerializer.Serialize(parties.Where(p => !removals.IsRemovedName(p.Name)).ToList(), Json);
+        JsonSerializer.Serialize(parties.Where(p => !removals.IsRemovedName(p.Name))
+            .Select(p => removals.IsRemovedPhone(p.Phone) ? p with { Phone = null } : p).ToList(), Json);
 
     private static EarlyProjectCaseType ParseCaseType(string? value) => Clean(value)?.ToLowerInvariant() switch
     {
@@ -117,6 +127,7 @@ public sealed record EarlyProjectRecord(
         "addition" => EarlyProjectCaseType.Addition,
         "alteration" => EarlyProjectCaseType.Alteration,
         "change_of_use" => EarlyProjectCaseType.ChangeOfUse,
+        "affordable_housing" => EarlyProjectCaseType.AffordableHousing,
         _ => EarlyProjectCaseType.Other,
     };
 
@@ -126,6 +137,7 @@ public sealed record EarlyProjectRecord(
         EarlyProjectParty.Owner => EarlyProjectParty.Owner,
         EarlyProjectParty.Taxpayer => EarlyProjectParty.Taxpayer,
         EarlyProjectParty.Contractor => EarlyProjectParty.Contractor,
+        EarlyProjectParty.Contact => EarlyProjectParty.Contact,
         _ => EarlyProjectParty.Other,
     };
 

@@ -241,6 +241,10 @@ public sealed class EarlyProjectIngestionJob : BackgroundService
         }
 
         foreach (var project in touched) _scoring.Apply(db, project, now);
+        // A housing project is listed once: on the application or case at its address when one is open.
+        await db.EarlyProjects.Where(p => p.Standing == EarlyProjectStanding.Open
+            || p.Standing == EarlyProjectStanding.ListedElsewhere).LoadAsync(ct);
+        EarlyProjectHousing.MarkListedElsewhere(db.EarlyProjects.Local.ToList());
 
         UpdateSourceHealth(run, bySourceId, recordsPerSource, seenAt);
 

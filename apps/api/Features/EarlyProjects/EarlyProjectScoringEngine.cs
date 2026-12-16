@@ -57,6 +57,12 @@ public sealed class EarlyProjectScoringEngine(EarlyProjectScoringOptions options
         if (reading.CommercialOrIndustrial)
             Add(EarlyProjectSignals.CommercialOrIndustrial, "The record describes a commercial or industrial property");
 
+        var housing = project.Kind == EarlyProjectKind.HousingCredit;
+        if (housing && EarlyProjectHousing.HasStatus(project, EarlyProjectHousing.AwardedStatus))
+            Add(EarlyProjectSignals.HousingAwarded, "The state's housing tax credit award list names this project");
+        else if (housing && EarlyProjectHousing.HasStatus(project, EarlyProjectHousing.AppliedStatus))
+            Add(EarlyProjectSignals.HousingApplied, "The project applied for state housing tax credits");
+
         if (LargeDescription(reading) is { } large) Add(EarlyProjectSignals.LargeProject, large);
 
         if (project.MeetingOn is { } meeting && meeting >= today)
@@ -98,11 +104,13 @@ public sealed class EarlyProjectScoringEngine(EarlyProjectScoringOptions options
 
         var activity = project.ActivityOn ?? EarlyProjectRecord.Activity(project.FiledOn, project.StatusOn, project.MeetingOn);
         var idleDays = activity is { } last ? today.DayNumber - last.DayNumber : (int?)null;
-        if (idleDays > options.StaleAfterDays)
+        if (!housing && idleDays > options.StaleAfterDays)
             Add(EarlyProjectSignals.Stale, $"Nothing new on the record for more than {options.StaleAfterDays} days");
 
         EarlyProjectStanding standing;
-        if (idleDays > options.AgedAfterDays) standing = EarlyProjectStanding.Aged;
+        if (idleDays > (housing ? options.HousingAgedAfterDays : options.AgedAfterDays)) standing = EarlyProjectStanding.Aged;
+        else if (housing) standing = EarlyProjectHousing.HasStatus(project, EarlyProjectHousing.NotAwardedStatus)
+            ? EarlyProjectStanding.LowRelevance : EarlyProjectStanding.Open;
         else if (singleFamily || minor) standing = EarlyProjectStanding.LowRelevance;
         // A record that says nothing about the work or the property gives a contractor nothing to act on.
         else if (!occupancy && !describesWork && !planningProject) standing = EarlyProjectStanding.LowRelevance;
@@ -131,6 +139,9 @@ public sealed class EarlyProjectScoringEngine(EarlyProjectScoringOptions options
         var stage = EarlyProjectLabels.Stage(project.Kind, project.Status, project.MeetingOn, project.MeetingBody, today);
         if (project.Kind == EarlyProjectKind.PlanningCase)
             return $"{stage}: {EarlyProjectLabels.CaseType(project.CaseType).ToLowerInvariant()}.";
+
+        if (project.Kind == EarlyProjectKind.HousingCredit)
+            return project.StatusOn is { } listed ? $"{project.Status}, published {EarlyProjectLabels.Date(listed)}." : $"{stage}.";
 
         var filed = project.FiledOn is { } f ? $"Building application filed {EarlyProjectLabels.Date(f)}." : "Building application.";
         if (string.IsNullOrWhiteSpace(project.Status)) return filed;

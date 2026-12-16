@@ -407,8 +407,14 @@ the digest. They never enter the fire-permit tables.
   Role `contractor` is the same kind of exception: the contractor named on an electrical,
   mechanical, plumbing or fire alarm permit Detroit issued at the parcel in the last year, shown as
   "Trade permit contractor" with the permit that names them. It earns no score points either.
-- **Who to call:** the detail page opens with up to three names in the order to try them: a name
-  the record itself states, then the contractor on the newest trade permit, then the parcel
+- **State housing projects:** kind `housing_credit`, source `mshda-housing-credit-projects`: Michigan's
+  published Low Income Housing Tax Credit applicant and award lists (two rounds a year) for nine
+  southeast Michigan counties. Role `contact` is the owner's contact with the phone the list prints
+  (owner decision, 2026-12-15). `EarlyProjectHousing` ties a listed project to an open application or
+  planning case whose city, street and house number the list prints: the project is then listed once,
+  on that record, which shows the listed contact first. A project left off the award list is hidden.
+- **Who to call:** the detail page opens with up to three names in the order to try them: the
+  contact on the state's housing list, then a name the record itself states, then the contractor on the newest trade permit, then the parcel
   taxpayer, each with what the record shows about it. A contractor on a fire permit is left out.
   `EarlyProjectContacts` orders them; nothing is looked up.
 - **How to reach them:** the detail page lists lookups the subscriber opens themselves (a web search

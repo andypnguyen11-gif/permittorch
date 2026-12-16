@@ -183,9 +183,10 @@ export interface PreSprinklerMarket { slug: string; name: string; }
 
 /** A project found before any fire-protection permit: a building application still in plan review,
  *  or a case on a planning body's agenda. Labels and the stage line come from the API. */
-export type EarlyProjectKind = "BUILDING_APPLICATION" | "PLANNING_CASE";
-/** A name the public record itself states. These records carry no phone or email. */
+export type EarlyProjectKind = "BUILDING_APPLICATION" | "PLANNING_CASE" | "HOUSING_CREDIT";
+/** A name the public record itself states. A phone, where a record prints one, comes with `contacts`. */
 // role: applicant | owner | other as the record names them; taxpayer = the city parcel file's taxpayer for the address.
+// contact = the owner's contact on the state's housing tax credit list.
 // contractor = named on a trade permit issued at the address; note says which permit.
 // sourceUrl: the parcel or permit record that states a taxpayer's or contractor's name.
 export interface EarlyProjectParty {
@@ -218,6 +219,8 @@ export interface EarlyProjectContact {
   role: string; name: string; reason: string; sourceUrl?: string | null; note?: string | null;
   /** The name reads as a company and its public business listing can be asked for. Never true for a person. */
   canFindListing?: boolean;
+  /** The phone the state's housing list prints for its contact. */
+  phone?: string | null;
 }
 export interface EarlyProjectLookup { label: string; url: string; hint: string; }
 export interface EarlyProjectCity { city: string; state: string | null; count: number; }

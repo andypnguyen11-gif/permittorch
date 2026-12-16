@@ -12,6 +12,7 @@ public static class EarlyProjectLabels
     {
         EarlyProjectKind.BuildingApplication => "Building application",
         EarlyProjectKind.PlanningCase => "Planning case",
+        EarlyProjectKind.HousingCredit => "State housing project",
         _ => "Project",
     };
 
@@ -27,6 +28,7 @@ public static class EarlyProjectLabels
         EarlyProjectCaseType.Addition => "Addition",
         EarlyProjectCaseType.Alteration => "Alteration",
         EarlyProjectCaseType.ChangeOfUse => "Change of use",
+        EarlyProjectCaseType.AffordableHousing => "Affordable housing",
         _ => "Other",
     };
 
@@ -42,6 +44,15 @@ public static class EarlyProjectLabels
             return meeting >= today
                 ? $"On the {body} agenda for {Date(meeting)}"
                 : $"Was on the {body} agenda of {Date(meeting)}";
+        }
+
+        if (kind == EarlyProjectKind.HousingCredit)
+        {
+            if (status?.StartsWith(EarlyProjectHousing.AwardedStatus, StringComparison.OrdinalIgnoreCase) == true)
+                return "On the state's housing award list";
+            if (status?.StartsWith(EarlyProjectHousing.AppliedStatus, StringComparison.OrdinalIgnoreCase) == true)
+                return "Applied for state housing credits";
+            return "On a state housing list";
         }
 
         if (string.IsNullOrWhiteSpace(status)) return "Application filed";

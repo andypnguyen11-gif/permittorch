@@ -152,7 +152,7 @@ export async function getEarlyProject(id: string): Promise<EarlyProject> {
 }
 
 // Internal fixture exports for app tests.
-export { mockEarlyProjects } from "./early-projects";
+export { mockEarlyProjects, mockHousingProject } from "./early-projects";
 export { mockLeads, mockLeadDetails, mockLeadsResponse, mockLeadDetail } from "./leads";
 export { mockSavedLeads } from "./saved";
 export { mockAccountMe, mockAccountMarkets } from "./account";

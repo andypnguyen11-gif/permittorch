@@ -596,6 +596,7 @@ public class DevSeederTests : IAsyncLifetime
         Assert.Equal(DevSeeder.EarlyProjectSourceIds.OrderBy(id => id, StringComparer.Ordinal),
             early.Select(s => s.Jurisdiction).OrderBy(id => id, StringComparer.Ordinal));
         Assert.Contains("detroit-plan-review-applications", DevSeeder.EarlyProjectSourceIds);
+        Assert.Contains("mshda-housing-credit-projects", DevSeeder.EarlyProjectSourceIds);
         Assert.All(early, s => Assert.Equal("detroit-mi", s.Market.Slug));
         Assert.All(early, s => Assert.True(s.Active));
         // Never fire-permit sources, and never mixed with the pre-sprinkler feed.
