@@ -111,7 +111,7 @@ public class EarlyProjectHousingTests
     public void A_listed_project_with_an_open_application_at_its_address_is_shown_there_and_comes_back_when_that_closes()
     {
         var housing = Housing();
-        var application = Stored(Source(TestInfra.TestSeed.Market("Detroit", "MI"), "detroit"), "1");
+        var application = Stored(Source(TestInfra.TestSeed.Market("Detroit", "MI"), "detroit"), "1", description: "Construct a new apartment building.");
         application.Street = "7251 Sample St";
 
         EarlyProjectHousing.MarkListedElsewhere([housing, application]);
@@ -123,13 +123,35 @@ public class EarlyProjectHousingTests
         Assert.Equal(EarlyProjectStanding.Open, housing.Standing);
     }
 
+    // One address can hold two projects: a stadium's permits and the apartments planned beside it.
+    [Theory]
+    [InlineData("Phase III Superstructure Permit & Site Work to Code for proposed Test Stadium per plans.", false)]
+    [InlineData("Interior alterations to Code per plans.", false)]
+    [InlineData("Install unit heaters per plans.", false)]
+    [InlineData("Construction of a new assisted senior living facility.", true)]
+    [InlineData("Construct New 3 Story Townhouses per plans.", true)]
+    [InlineData("New 4-story multi-family building", true)]
+    [InlineData("Construct a 53 unit building per plans.", true)]
+    [InlineData("Renovate Test Senior Apartments per plans.", true)]
+    public void An_application_at_the_address_is_the_same_project_only_when_it_describes_housing(string description, bool same)
+    {
+        var housing = Housing();
+        var application = Stored(Source(TestInfra.TestSeed.Market("Detroit", "MI"), "detroit"), "1", title: description, description: description);
+        application.Street = "7251 Sample St";
+
+        Assert.Equal(same, EarlyProjectHousing.SameProject(housing, application));
+        EarlyProjectHousing.MarkListedElsewhere([housing, application]);
+        Assert.Equal(same ? EarlyProjectStanding.ListedElsewhere : EarlyProjectStanding.Open, housing.Standing);
+    }
+
     [Theory]
     [InlineData("Livonia", "MI")]
     [InlineData("Detroit", "TX")]
     public void The_same_street_in_another_city_or_state_is_another_project(string city, string state)
     {
         var housing = Housing();
-        var application = Stored(Source(TestInfra.TestSeed.Market("Detroit", "MI"), "detroit"), "1", city: city);
+        var application = Stored(Source(TestInfra.TestSeed.Market("Detroit", "MI"), "detroit"), "1", city: city,
+            description: "Construct a new apartment building.");
         application.Street = "7251 Sample St";
         application.State = state;
 

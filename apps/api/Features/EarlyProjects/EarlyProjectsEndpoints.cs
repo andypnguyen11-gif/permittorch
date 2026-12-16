@@ -149,7 +149,7 @@ public static class EarlyProjectsEndpoints
             housing: await HousingAtAsync(db, marketIds, project, ct)));
     }
 
-    /// <summary>State housing projects in the caller's markets that print this project's address.</summary>
+    /// <summary>State housing projects in the caller's markets that this application or case is for.</summary>
     private static async Task<IReadOnlyList<EarlyProject>> HousingAtAsync(AppDbContext db,
         IReadOnlyCollection<Guid> marketIds, EarlyProject project, CancellationToken ct)
     {
@@ -160,7 +160,7 @@ public static class EarlyProjectsEndpoints
                 && (p.Standing == EarlyProjectStanding.Open || p.Standing == EarlyProjectStanding.ListedElsewhere))
             .OrderByDescending(p => p.StatusOn).ThenBy(p => p.Id)
             .ToListAsync(ct);
-        return listed.Where(p => EarlyProjectHousing.SameSite(p, project)).ToList();
+        return listed.Where(p => EarlyProjectHousing.SameProject(p, project)).ToList();
     }
 
     /// <summary>The public listing of a company named on the project, fetched from the business
