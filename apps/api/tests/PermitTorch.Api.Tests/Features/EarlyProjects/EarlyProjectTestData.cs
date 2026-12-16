@@ -44,6 +44,26 @@ public static class EarlyProjectTestData
         PortalUrl = "https://meetings.example.gov", ScrapedAt = "2026-12-02T06:30:00.000Z",
     };
 
+    public static RawEarlyProject HousingCredit(string sourceId, string number,
+        string status = "On the award list for the April 1, 2026 funding round",
+        string address = "7225, 7226, 7251 and 7263 Sample Street", string statusDate = "2026-06-18") => new()
+    {
+        RecordId = $"{sourceId}:{number}", SourceId = sourceId, Kind = "housing_credit", CaseType = "affordable_housing",
+        CaseNumber = number, Title = "Test Senior Apartments, 53 units",
+        Description = $"Test Senior Apartments. 53 units in 1 building. Target units: Elderly. Project address: {address}, Detroit, MI 48228. Low Income Housing Tax Credit awarded: $1,380,950.",
+        Status = status, StatusDate = statusDate, FiledDate = "2026-04-01",
+        Address = new RawEarlyProjectAddress { Street = "7225 Sample Street", City = "Detroit", State = "MI", Zip = "48228" },
+        Jurisdiction = new RawEarlyProjectJurisdiction { City = "Detroit", County = "Wayne", State = "MI" },
+        Parties =
+        [
+            new RawEarlyProjectParty { Role = "contact", Name = "Robin Q. Example", Phone = "(555) 010-0002",
+                Note = "Owner contact for Test Senior LDHA LP", SourceUrl = "https://housing.example.gov/awards.pdf" },
+            new RawEarlyProjectParty { Role = "owner", Name = "Test Senior LDHA LP" },
+        ],
+        RecordUrl = "https://housing.example.gov/awards.pdf", PortalUrl = "https://housing.example.gov",
+        ScrapedAt = "2026-12-15T06:30:00.000Z",
+    };
+
     public static EarlyProjectCoverage Coverage(params (string SourceId, string Status)[] sources) =>
         EarlyProjectCoverage.Parse(System.Text.Json.JsonSerializer.Serialize(new
         {

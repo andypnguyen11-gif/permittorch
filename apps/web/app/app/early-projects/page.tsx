@@ -27,7 +27,7 @@ export default async function EarlyProjectsPage({ searchParams }: { searchParams
         <div className="space-y-1">
           <h1 className="text-2xl font-bold tracking-tight">Early projects</h1>
           <p className="max-w-2xl text-sm text-stone-500">
-            Building applications still in plan review and cases on planning agendas, read from public records before any fire-protection permit exists.
+            Building applications still in plan review, cases on planning agendas and projects on the state&apos;s housing tax credit lists, read from public records before any fire-protection permit exists.
           </p>
           {res.lastCheckedAt && <p className="text-xs text-stone-500">Sources checked {formatRelative(res.lastCheckedAt)}</p>}
         </div>

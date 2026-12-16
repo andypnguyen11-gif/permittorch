@@ -24,7 +24,9 @@ public static class EarlyProjectLookups
         var state = project.State ?? project.Source.State;
         var place = string.Join(" ", new[] { city, state }.Where(x => !string.IsNullOrWhiteSpace(x)));
         // Names the record states first, then the parcel taxpayer, then trade-permit contractors.
+        // A contact the state's list prints with a phone needs no search.
         var parties = EarlyProjectRecord.ReadParties(project.Parties)
+            .Where(p => p.Phone is null)
             .OrderBy(p => p.OnRecord ? 0 : p.Role == EarlyProjectParty.Taxpayer ? 1 : 2)
             .DistinctBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Take(MaxNames).ToList();
         var lookups = new List<EarlyProjectLookupDto>();

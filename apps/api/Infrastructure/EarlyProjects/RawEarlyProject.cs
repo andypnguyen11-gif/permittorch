@@ -11,7 +11,7 @@ public sealed record RawEarlyProject
 {
     public string? RecordId { get; init; }                 // "{sourceId}:{caseKey}", stable across runs
     public string? SourceId { get; init; }
-    public string? Kind { get; init; }                     // building_application | planning_case
+    public string? Kind { get; init; }                     // building_application | planning_case | housing_credit
     public string? CaseType { get; init; }                 // site_plan | special_land_use | … | other
     public string? CaseNumber { get; init; }
     public string? Title { get; init; }
@@ -50,10 +50,11 @@ public sealed record RawEarlyProjectJurisdiction
 
 public sealed record RawEarlyProjectParty
 {
-    public string? Role { get; init; }                     // applicant | owner | other | taxpayer | contractor
+    public string? Role { get; init; }                     // applicant | owner | other | taxpayer | contractor | contact
     public string? Name { get; init; }
     public string? SourceUrl { get; init; }                // taxpayer, contractor: the record that states the name
     public string? Note { get; init; }                     // contractor: the permit that names them
+    public string? Phone { get; init; }                    // contact: the phone the same record prints
 }
 
 /// <summary>What the run's COVERAGE_REPORT says about each source. A source is trusted only when

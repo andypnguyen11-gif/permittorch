@@ -155,6 +155,27 @@ public class EarlyProjectsEndpointTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task An_application_at_a_listed_housing_address_shows_the_listed_contact_and_the_award_is_not_listed_twice()
+    {
+        var award = Stored(Source(_entitled, $"unused-{_tag}"), $"Q-{_tag}", EarlyProjectKind.HousingCredit, EarlyProjectStanding.ListedElsewhere,
+            score: 95, title: "Test Senior Apartments, 53 units",
+            description: "Test Senior Apartments. Project address: 90, 100 and 110 Test Street, Detroit, MI 48201.",
+            parties: """[{"role":"contact","name":"Robin Q. Example","phone":"(555) 010-0002"}]""");
+        var foreign = Stored(Source(_other, $"unused-o-{_tag}"), $"QF-{_tag}", EarlyProjectKind.HousingCredit, title: "Foreign Apartments",
+            description: "Project address: 100 Test Street, Detroit, MI.", parties: """[{"role":"contact","name":"Not Entitled"}]""");
+        award.SourceId = _restaurant.SourceId; foreign.SourceId = _foreign.SourceId;
+        await factory.SeedAsync(db => db.AddRange(award, foreign));
+
+        var body = JsonSerializer.Deserialize<JsonElement>(await _client.GetStringAsync($"{Base}/{_restaurant.Id}"));
+
+        var contact = Assert.Single(body.GetProperty("contacts").EnumerateArray());
+        Assert.Equal("Robin Q. Example", contact.GetProperty("name").GetString());
+        Assert.Equal("(555) 010-0002", contact.GetProperty("phone").GetString());
+        Assert.DoesNotContain(award.CaseNumber, Numbers(await GetAsync()));
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"{Base}/{award.Id}")).StatusCode);
+    }
+
+    [Fact]
     public async Task Detail_is_not_found_outside_entitlement_or_when_the_project_is_not_open()
     {
         foreach (var hidden in new[] { _foreign, _roof, _aged, _wrongFeed })

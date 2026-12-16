@@ -57,6 +57,28 @@ export const mockEarlyProjects: EarlyProject[] = [
   },
 ];
 
+/** A project on the state's housing list. Kept out of the list fixture; the detail page reads it by id. */
+export const mockHousingProject: EarlyProject = {
+  ...base, id: "ep-housing", sourceName: "Michigan housing tax credit lists (MSHDA)",
+  kind: "HOUSING_CREDIT", kindLabel: "State housing project", caseType: "AFFORDABLE_HOUSING", caseTypeLabel: "Affordable housing",
+  caseNumber: "Q00001", title: "Test Senior Apartments, 53 units",
+  description: "Test Senior Apartments. 53 units in 1 building.", stageLabel: "On the state's housing award list",
+  status: "On the award list for the April 1, 2026 funding round", statusOn: "2026-06-18", filedOn: "2026-04-01",
+  propertyUse: null, isNew: false,
+  parties: [
+    { role: "contact", name: "Robin Q. Example", note: "Owner contact for Test Senior LDHA LP", sourceUrl: "https://example.gov/awards.pdf" },
+    { role: "owner", name: "Test Senior LDHA LP" },
+  ],
+  contacts: [
+    {
+      role: "contact", name: "Robin Q. Example", phone: "(555) 010-0002", note: "Owner contact for Test Senior LDHA LP",
+      sourceUrl: "https://example.gov/awards.pdf",
+      reason: "Michigan's housing tax credit list names them as the owner's contact for this project.",
+    },
+    { role: "owner", name: "Test Senior LDHA LP", reason: "This record names them." },
+  ],
+};
+
 export const mockEarlyProjectSignals = [
   { signalType: "BASE", description: "A project on the public record before any fire-protection permit", weight: 20 },
   { signalType: "CHANGE_OF_USE", description: "The record describes a change of use", weight: 20 },

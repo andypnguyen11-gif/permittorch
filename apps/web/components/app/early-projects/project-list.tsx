@@ -5,7 +5,11 @@ import { ScoreBadge } from "@/components/app/score-badge";
 import { Badge } from "@/components/ui/badge";
 
 export const partyRoleLabel = (role: string): string =>
-  role === "applicant" ? "Applicant" : role === "owner" ? "Owner" : role === "taxpayer" ? "Parcel taxpayer" : role === "contractor" ? "Trade permit contractor" : "Named";
+  role === "applicant" ? "Applicant" : role === "owner" ? "Owner" : role === "taxpayer" ? "Parcel taxpayer" : role === "contractor" ? "Trade permit contractor" : role === "contact" ? "Owner's contact" : "Named";
+
+/** What opening a name's source shows. */
+export const partySourceLabel = (role: string): string =>
+  role === "contractor" ? "Open the permit" : role === "contact" ? "Open the state's list" : "Open the parcel record";
 
 export function placeLine(project: Pick<EarlyProject, "street" | "city" | "state">): string {
   return [project.street, project.city, project.state].filter(Boolean).join(", ");

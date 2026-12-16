@@ -54,6 +54,7 @@ public sealed class EarlyProjectRescoringJob(
             .ToListAsync(ct);
 
         var count = 0;
+        // Scoring opens every housing project again; MarkListedElsewhere then decides where it is listed.
         foreach (var project in projects)
         {
             if (removals.IsRemovedRecordId(project.SourceId, project.ExternalId))
@@ -65,11 +66,12 @@ public sealed class EarlyProjectRescoringJob(
             if (!removals.IsEmpty)
             {
                 var parties = EarlyProjectRecord.ReadParties(project.Parties);
-                if (parties.Any(p => removals.IsRemovedName(p.Name)))
+                if (parties.Any(p => removals.IsRemovedName(p.Name) || removals.IsRemovedPhone(p.Phone)))
                     project.Parties = EarlyProjectRecord.WriteParties(parties, removals);
             }
             scoring.Apply(db, project, nowUtc);
         }
+        EarlyProjectHousing.MarkListedElsewhere(db.EarlyProjects.Local.ToList());
         await db.SaveChangesAsync(ct);
         return count;
     }

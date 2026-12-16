@@ -13,7 +13,7 @@ import * as api from "@/lib/api";
 import EarlyProjectsPage from "@/app/app/early-projects/page";
 import EarlyProjectPage from "@/app/app/early-projects/[id]/page";
 import { buildEarlyProjectsSearch, readEarlyProjectsQuery } from "@/components/app/early-projects/query";
-import { mockEarlyProjects } from "@/lib/fixtures";
+import { mockEarlyProjects, mockHousingProject } from "@/lib/fixtures";
 
 beforeAll(() => vi.stubEnv("NEXT_PUBLIC_API_MOCK", "1"));
 
@@ -23,6 +23,10 @@ describe("readEarlyProjectsQuery", () => {
       .toEqual({ kind: undefined, city: "Livonia", q: "apartments", page: 3 });
     expect(readEarlyProjectsQuery({ kind: "PLANNING_CASE", page: "abc", q: "" }))
       .toEqual({ kind: "PLANNING_CASE", city: undefined, q: undefined, page: undefined });
+  });
+
+  it("offers the state housing projects as a kind", () => {
+    expect(readEarlyProjectsQuery({ kind: "HOUSING_CREDIT" }).kind).toBe("HOUSING_CREDIT");
   });
 
   it("cuts over-long text so the API never refuses a hand-edited link", () => {
@@ -139,6 +143,20 @@ describe("Early project detail page", () => {
     const regions = screen.getAllByRole("region").map((region) => region.getAttribute("aria-labelledby"));
     expect(regions.indexOf(card.getAttribute("aria-labelledby")))
       .toBeLessThan(regions.indexOf(screen.getByRole("region", { name: "What the record says" }).getAttribute("aria-labelledby")));
+  });
+
+  it("gives the phone the state's list prints as a call link, with the list it came from", async () => {
+    const spy = vi.spyOn(api, "getEarlyProject").mockResolvedValue(mockHousingProject);
+    render(await EarlyProjectPage({ params: Promise.resolve({ id: "ep-housing" }) }));
+
+    const rows = within(screen.getByRole("region", { name: "Who to call" })).getAllByRole("listitem");
+    expect(within(rows[0]).getByText("Robin Q. Example")).toBeInTheDocument();
+    expect(within(rows[0]).getByRole("link", { name: "(555) 010-0002" })).toHaveAttribute("href", "tel:5550100002");
+    expect(within(rows[0]).getByText("Owner's contact · Owner contact for Test Senior LDHA LP")).toBeInTheDocument();
+    expect(within(rows[0]).getByRole("link", { name: /Open the state's list/ })).toHaveAttribute("href", "https://example.gov/awards.pdf");
+    expect(within(rows[1]).queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByText(/These records carry no phone/)).not.toBeInTheDocument();
+    spy.mockRestore();
   });
 
   it("says the record names no one to call rather than leaving the card out", async () => {

@@ -25,7 +25,7 @@ public sealed record EarlyProjectFilters(string? MarketSlug, EarlyProjectKind? K
         {
             if (!Wire.TryParse<EarlyProjectKind>(kind.Trim(), out var value))
             {
-                error = "kind must be BUILDING_APPLICATION or PLANNING_CASE";
+                error = "kind must be BUILDING_APPLICATION, PLANNING_CASE or HOUSING_CREDIT";
                 return false;
             }
             parsedKind = value;
@@ -144,9 +144,23 @@ public static class EarlyProjectsEndpoints
             .AsSplitQuery().AsNoTracking()
             .FirstOrDefaultAsync(p => p.Id == id, ct);
         // Includes "outside entitlement": a project in another market is not found.
-        return project is null
-            ? ApiErrors.NotFound("Project not found")
-            : Results.Ok(ToDto(project, DateTime.UtcNow, withSignals: true, businessListings: directory.Enabled));
+        if (project is null) return ApiErrors.NotFound("Project not found");
+        return Results.Ok(ToDto(project, DateTime.UtcNow, withSignals: true, businessListings: directory.Enabled,
+            housing: await HousingAtAsync(db, marketIds, project, ct)));
+    }
+
+    /// <summary>State housing projects in the caller's markets that print this project's address.</summary>
+    private static async Task<IReadOnlyList<EarlyProject>> HousingAtAsync(AppDbContext db,
+        IReadOnlyCollection<Guid> marketIds, EarlyProject project, CancellationToken ct)
+    {
+        if (project.Kind == EarlyProjectKind.HousingCredit || project.City is null || project.Street is null) return [];
+        var listed = await db.EarlyProjects.AsNoTracking()
+            .Where(p => p.Kind == EarlyProjectKind.HousingCredit && p.City == project.City
+                && p.Source.Feed == SourceFeed.EarlyProjects && marketIds.Contains(p.Source.MarketId)
+                && (p.Standing == EarlyProjectStanding.Open || p.Standing == EarlyProjectStanding.ListedElsewhere))
+            .OrderByDescending(p => p.StatusOn).ThenBy(p => p.Id)
+            .ToListAsync(ct);
+        return listed.Where(p => EarlyProjectHousing.SameSite(p, project)).ToList();
     }
 
     /// <summary>The public listing of a company named on the project, fetched from the business
@@ -184,7 +198,8 @@ public static class EarlyProjectsEndpoints
         }
     }
 
-    public static EarlyProjectDto ToDto(EarlyProject p, DateTime nowUtc, bool withSignals, bool businessListings = false)
+    public static EarlyProjectDto ToDto(EarlyProject p, DateTime nowUtc, bool withSignals, bool businessListings = false,
+        IReadOnlyCollection<EarlyProject>? housing = null)
     {
         var today = DateOnly.FromDateTime(nowUtc);
         return new EarlyProjectDto(
@@ -203,7 +218,7 @@ public static class EarlyProjectsEndpoints
                     .Select(s => new EarlyProjectSignalDto(s.SignalType, s.Description, s.Weight)).ToList()
                 : null,
             withSignals ? EarlyProjectLookups.For(p, today) : null,
-            withSignals ? EarlyProjectContacts.For(p, businessListings) : null);
+            withSignals ? EarlyProjectContacts.For(p, businessListings, housing) : null);
     }
 
     // The user's text is matched literally: % and _ are not wildcards.
