@@ -411,7 +411,8 @@ the digest. They never enter the fire-permit tables.
   published Low Income Housing Tax Credit applicant and award lists (two rounds a year) for nine
   southeast Michigan counties. Role `contact` is the owner's contact with the phone the list prints
   (owner decision, 2026-12-15). `EarlyProjectHousing` ties a listed project to an open application or
-  planning case whose city, street and house number the list prints: the project is then listed once,
+  planning case whose city, street and house number the list prints, and which itself describes
+  housing (a stadium permit at the same address is another project): the project is then listed once,
   on that record, which shows the listed contact first. A project left off the award list is hidden.
 - **Who to call:** the detail page opens with up to three names in the order to try them: the
   contact on the state's housing list, then a name the record itself states, then the contractor on the newest trade permit, then the parcel

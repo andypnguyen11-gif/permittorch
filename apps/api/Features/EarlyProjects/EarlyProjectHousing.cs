@@ -5,7 +5,9 @@ namespace PermitTorch.Api.Features.EarlyProjects;
 
 /// <summary>Ties a project on the state's housing tax credit lists to the building application or
 /// planning case at the same address, so one project is listed once. The match is the address the
-/// list prints: the city, the street name and one of its house numbers. Nothing else is inferred.</summary>
+/// list prints: the city, the street name and one of its house numbers. One address can hold two
+/// projects (a stadium and the apartments beside it), so the other record must also describe housing
+/// or print the listed project's name.</summary>
 public static partial class EarlyProjectHousing
 {
     public const string AwardedStatus = "On the award list";
@@ -36,6 +38,16 @@ public static partial class EarlyProjectHousing
         && string.Equals(housing.State, other.State, StringComparison.OrdinalIgnoreCase)
         && Covers(housing.Description, other.Street);
 
+    /// <summary>Whether the application or case is for the listed project, not just at its address.</summary>
+    public static bool SameProject(EarlyProject housing, EarlyProject other)
+    {
+        if (!SameSite(housing, other)) return false;
+        var text = $"{other.Title} {other.Description}";
+        // The list's title is "<name>, N units".
+        var name = housing.Title.Split(',')[0].Trim();
+        return HousingWords().IsMatch(text) || (name.Length > 0 && text.Contains(name, StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>Sets every listed housing project's standing from what else is open now. Called
     /// after scoring, which knows one project at a time.</summary>
     public static void MarkListedElsewhere(IReadOnlyCollection<EarlyProject> projects)
@@ -44,7 +56,7 @@ public static partial class EarlyProjectHousing
         foreach (var housing in projects.Where(p => p.Kind == EarlyProjectKind.HousingCredit
             && p.Standing is EarlyProjectStanding.Open or EarlyProjectStanding.ListedElsewhere))
         {
-            housing.Standing = open.Any(p => SameSite(housing, p))
+            housing.Standing = open.Any(p => SameProject(housing, p))
                 ? EarlyProjectStanding.ListedElsewhere : EarlyProjectStanding.Open;
         }
     }
@@ -54,6 +66,9 @@ public static partial class EarlyProjectHousing
 
     [GeneratedRegex(@"\s+(?:Road|Rd|Street|St|Avenue|Ave|Boulevard|Blvd|Drive|Dr|Highway|Hwy|Lane|Ln|Court|Ct|Parkway|Pkwy|Place|Pl|Way|Trail|Trl|Circle|Cir|Terrace|Ter)\.?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Suffix();
+
+    [GeneratedRegex(@"\b(?:apartments?|multi(?:ple)?[- ]?family|multi[- ]?(?:unit|dwelling)|townho(?:use|me)s?|condominiums?|lofts|affordable\s+housing|housing\s+(?:development|project|units?)|residential\s+(?:building|development|units?)|(?:senior|assisted|independent|supportive)\s+(?:senior\s+)?(?:living|housing)|\d{1,4}\s*-?\s*(?:(?:residential|dwelling|apartment|housing|living)\s+)?units?)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex HousingWords();
 
     [GeneratedRegex(@"\d+")]
     private static partial Regex Numbers();

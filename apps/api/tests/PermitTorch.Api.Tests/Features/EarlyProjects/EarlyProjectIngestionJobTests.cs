@@ -288,7 +288,8 @@ public class EarlyProjectIngestionJobTests(PostgresFixture fixture)
         await IngestAsync(null, award);
         Assert.Equal(EarlyProjectStanding.Open, (await ProjectAsync(housing, "Q1"))!.Standing);
 
-        await IngestAsync(null, Application(detroit.Jurisdiction, "BLD-H-1", street: $"7251 {street} St"));
+        await IngestAsync(null, Application(detroit.Jurisdiction, "BLD-H-1", street: $"7251 {street} St",
+            description: "Construct a new senior living facility per plans."));
         Assert.Equal(EarlyProjectStanding.ListedElsewhere, (await ProjectAsync(housing, "Q1"))!.Standing);
         Assert.Equal(EarlyProjectStanding.Open, (await ProjectAsync(detroit, "BLD-H-1"))!.Standing);
 
