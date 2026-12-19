@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using PermitTorch.Api.Data;
 using PermitTorch.Api.Features.RoofLeads;
+using PermitTorch.Api.Infrastructure.RoofLeads;
 using static PermitTorch.Api.Tests.Features.RoofLeads.RoofTestData;
 
 namespace PermitTorch.Api.Tests.Features.RoofLeads;
@@ -284,4 +285,21 @@ public class RoofLeadConfigTests
         var user = new AppUser { Email = "Roofer@Example.com", Role = role };
         Assert.Equal(expected, RoofLeadAccess.IsAllowed(user, free, Config(new() { ["RoofLeads:AllowedEmails"] = allowed })));
     }
+}
+
+public class ApifyRoofLeadSourceTests
+{
+    // A TDI run that hits its timeout has already marked its addresses checked, so its rows must
+    // still be read or they are lost until the addresses go stale.
+    [Theory]
+    [InlineData("SUCCEEDED", true)]
+    [InlineData("TIMED-OUT", true)]
+    [InlineData("timed-out", true)]
+    [InlineData("ABORTED", true)]
+    [InlineData("RUNNING", false)]
+    [InlineData("READY", false)]
+    [InlineData("FAILED", false)]
+    [InlineData(null, false)]
+    public void A_finished_run_is_read_even_when_it_timed_out_or_was_aborted(string? status, bool readable) =>
+        Assert.Equal(readable, ApifyRoofLeadSource.IsReadable(status));
 }
