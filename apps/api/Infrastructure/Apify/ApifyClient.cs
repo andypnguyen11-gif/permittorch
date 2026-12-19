@@ -84,6 +84,17 @@ public sealed class ApifyClient
         return items ?? new List<T>();
     }
 
+    // One page of a dataset, so a large run (an HCAD ZIP is about 5,800 rows) is never read whole.
+    public async Task<IReadOnlyList<T>> GetDatasetItemsPageAsync<T>(string datasetId, int offset, int limit,
+        CancellationToken ct)
+    {
+        using var response = await SendAsync(
+            $"/v2/datasets/{Uri.EscapeDataString(datasetId)}/items?clean=true&format=json&offset={offset}&limit={limit}", ct);
+        response.EnsureSuccessStatusCode();
+        var items = await response.Content.ReadFromJsonAsync<List<T>>(JsonOptions, ct);
+        return items ?? new List<T>();
+    }
+
     // The exact text of one key-value store record, or null when the record does not exist.
     public async Task<string?> GetKeyValueRecordTextAsync(string keyValueStoreId, string key, CancellationToken ct)
     {

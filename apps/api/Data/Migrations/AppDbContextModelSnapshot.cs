@@ -1071,6 +1071,317 @@ namespace PermitTorch.Api.Data.Migrations
                     b.ToTable("removals", (string)null);
                 });
 
+            modelBuilder.Entity("PermitTorch.Api.Data.RoofEventRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("address");
+
+                    b.Property<string>("BuildingType")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("building_type");
+
+                    b.Property<string>("Contractor")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("contractor");
+
+                    b.Property<DateOnly>("EventDate")
+                        .HasColumnType("date")
+                        .HasColumnName("event_date");
+
+                    b.Property<DateTime>("FirstSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen_at");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id");
+
+                    b.Property<string>("RecordUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("record_url");
+
+                    b.Property<bool>("RecordsArea")
+                        .HasColumnType("boolean")
+                        .HasColumnName("records_area");
+
+                    b.Property<DateTime>("ScrapedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scraped_at");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer")
+                        .HasColumnName("source");
+
+                    b.Property<string>("SourceRecordId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("source_record_id");
+
+                    b.Property<decimal?>("Valuation")
+                        .HasColumnType("numeric")
+                        .HasColumnName("valuation");
+
+                    b.HasKey("Id")
+                        .HasName("pk_roof_events");
+
+                    b.HasIndex("PropertyId")
+                        .HasDatabaseName("ix_roof_events_property_id");
+
+                    b.HasIndex("Kind", "EventDate")
+                        .HasDatabaseName("ix_roof_events_kind_event_date");
+
+                    b.HasIndex("Source", "SourceRecordId", "Kind", "PropertyId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_roof_events_source_source_record_id_kind_property_id");
+
+                    b.ToTable("roof_events", (string)null);
+                });
+
+            modelBuilder.Entity("PermitTorch.Api.Data.RoofLeadOutcome", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Outcome")
+                        .HasColumnType("integer")
+                        .HasColumnName("outcome");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id");
+
+                    b.Property<int>("ScoreAtTag")
+                        .HasColumnType("integer")
+                        .HasColumnName("score_at_tag");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_roof_lead_outcomes");
+
+                    b.HasIndex("PropertyId")
+                        .HasDatabaseName("ix_roof_lead_outcomes_property_id");
+
+                    b.HasIndex("UserId", "PropertyId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_roof_lead_outcomes_user_id_property_id");
+
+                    b.ToTable("roof_lead_outcomes", (string)null);
+                });
+
+            modelBuilder.Entity("PermitTorch.Api.Data.RoofLeadSignal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("property_id");
+
+                    b.Property<string>("SignalType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("signal_type");
+
+                    b.Property<int>("Weight")
+                        .HasColumnType("integer")
+                        .HasColumnName("weight");
+
+                    b.HasKey("Id")
+                        .HasName("pk_roof_lead_signals");
+
+                    b.HasIndex("PropertyId")
+                        .HasDatabaseName("ix_roof_lead_signals_property_id");
+
+                    b.ToTable("roof_lead_signals", (string)null);
+                });
+
+            modelBuilder.Entity("PermitTorch.Api.Data.RoofOptOut", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AddressKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("address_key");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.HasKey("Id")
+                        .HasName("pk_roof_opt_outs");
+
+                    b.HasIndex("AddressKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_roof_opt_outs_address_key");
+
+                    b.ToTable("roof_opt_outs", (string)null);
+                });
+
+            modelBuilder.Entity("PermitTorch.Api.Data.RoofProperty", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("address");
+
+                    b.Property<string>("AddressKey")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("address_key");
+
+                    b.Property<string>("BuildingType")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("building_type");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("city");
+
+                    b.Property<int?>("Confidence")
+                        .HasColumnType("integer")
+                        .HasColumnName("confidence");
+
+                    b.Property<string>("County")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("county");
+
+                    b.Property<DateTime>("FirstSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen_at");
+
+                    b.Property<DateOnly?>("LastCheckedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("last_checked_on");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<DateOnly?>("LatestWorkOn")
+                        .HasColumnType("date")
+                        .HasColumnName("latest_work_on");
+
+                    b.Property<string>("MarketSlug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("market_slug");
+
+                    b.Property<DateOnly?>("PartialReroofDate")
+                        .HasColumnType("date")
+                        .HasColumnName("partial_reroof_date");
+
+                    b.Property<bool>("RecordsArea")
+                        .HasColumnType("boolean")
+                        .HasColumnName("records_area");
+
+                    b.Property<DateOnly?>("RoofDate")
+                        .HasColumnType("date")
+                        .HasColumnName("roof_date");
+
+                    b.Property<int?>("RoofEvent")
+                        .HasColumnType("integer")
+                        .HasColumnName("roof_event");
+
+                    b.Property<int?>("RoofSource")
+                        .HasColumnType("integer")
+                        .HasColumnName("roof_source");
+
+                    b.Property<string>("RoofSourceRecordId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("roof_source_record_id");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("integer")
+                        .HasColumnName("score");
+
+                    b.Property<DateTime?>("ScoredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scored_at");
+
+                    b.Property<string>("Street")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("street");
+
+                    b.Property<string>("Zip")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)")
+                        .HasColumnName("zip");
+
+                    b.HasKey("Id")
+                        .HasName("pk_roof_properties");
+
+                    b.HasIndex("AddressKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_roof_properties_address_key");
+
+                    b.HasIndex("Zip", "Street")
+                        .HasDatabaseName("ix_roof_properties_zip_street");
+
+                    b.HasIndex("MarketSlug", "Zip", "Score")
+                        .HasDatabaseName("ix_roof_properties_market_slug_zip_score");
+
+                    b.ToTable("roof_properties", (string)null);
+                });
+
             modelBuilder.Entity("PermitTorch.Api.Data.SampleLeadRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1163,6 +1474,11 @@ namespace PermitTorch.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("apify_run_id");
+
+                    b.Property<string>("ApifyTaskId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("apify_task_id");
 
                     b.Property<int>("Classified")
                         .HasColumnType("integer")
@@ -1588,6 +1904,43 @@ namespace PermitTorch.Api.Data.Migrations
                         .HasConstraintName("fk_pre_sprinkler_signals_pre_sprinkler_leads_lead_id");
                 });
 
+            modelBuilder.Entity("PermitTorch.Api.Data.RoofEventRecord", b =>
+                {
+                    b.HasOne("PermitTorch.Api.Data.RoofProperty", null)
+                        .WithMany("Events")
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_roof_events_roof_properties_property_id");
+                });
+
+            modelBuilder.Entity("PermitTorch.Api.Data.RoofLeadOutcome", b =>
+                {
+                    b.HasOne("PermitTorch.Api.Data.RoofProperty", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_roof_lead_outcomes_roof_properties_property_id");
+
+                    b.HasOne("PermitTorch.Api.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_roof_lead_outcomes_app_users_user_id");
+                });
+
+            modelBuilder.Entity("PermitTorch.Api.Data.RoofLeadSignal", b =>
+                {
+                    b.HasOne("PermitTorch.Api.Data.RoofProperty", null)
+                        .WithMany("Signals")
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_roof_lead_signals_roof_properties_property_id");
+                });
+
             modelBuilder.Entity("PermitTorch.Api.Data.SavedLead", b =>
                 {
                     b.HasOne("PermitTorch.Api.Data.FireOpportunity", null)
@@ -1704,6 +2057,13 @@ namespace PermitTorch.Api.Data.Migrations
             modelBuilder.Entity("PermitTorch.Api.Data.PreSprinklerLead", b =>
                 {
                     b.Navigation("Contacts");
+
+                    b.Navigation("Signals");
+                });
+
+            modelBuilder.Entity("PermitTorch.Api.Data.RoofProperty", b =>
+                {
+                    b.Navigation("Events");
 
                     b.Navigation("Signals");
                 });

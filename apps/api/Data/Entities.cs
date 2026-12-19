@@ -179,6 +179,7 @@ public class ScraperRun
     public double DurationSeconds { get; set; }
     public string? CoverageReportJson { get; set; }        // raw COVERAGE_REPORT payload
     public SourceFeed Feed { get; set; }                   // which Apify task the run came from
+    public string? ApifyTaskId { get; set; }               // roof leads: which of the feed's tasks
 }
 
 public class Organization
@@ -408,4 +409,86 @@ public class EarlyProjectSignal
     public string SignalType { get; set; } = null!;
     public string Description { get; set; } = null!;       // never contains a person's name
     public int Weight { get; set; }
+}
+
+/// <summary>A home on the roof-leads list, keyed by the scraper's normalized address_key. Its roof
+/// date, confidence and score are worked out from its events by RoofMerge and RoofLeadScoringEngine,
+/// never taken from a scraper row. Addresses only: no owner, phone or email is ever stored.</summary>
+public class RoofProperty
+{
+    public Guid Id { get; set; }
+    public string AddressKey { get; set; } = null!;        // "HOUSENUMBER STREET UNIT|ZIP", from the scraper
+    public string MarketSlug { get; set; } = null!;        // RoofLeads:Markets
+    public string Address { get; set; } = null!;           // as a source wrote it
+    public string? Street { get; set; }                    // the street part of AddressKey, for neighbours
+    public string? City { get; set; }
+    public string? Zip { get; set; }
+    public string? County { get; set; }
+    public string? BuildingType { get; set; }
+    public RoofEventKind? RoofEvent { get; set; }          // the event that dates the roof; null: no known age
+    public DateOnly? RoofDate { get; set; }
+    public RoofSource? RoofSource { get; set; }
+    public string? RoofSourceRecordId { get; set; }
+    public RoofConfidence? Confidence { get; set; }
+    public bool RecordsArea { get; set; }                  // any event says roofing work leaves a public record here
+    public DateOnly? PartialReroofDate { get; set; }       // a partial re-roof newer than RoofDate (or the only one)
+    public DateOnly? LastCheckedOn { get; set; }           // newest "checked, no certificate" lookup
+    public DateOnly? LatestWorkOn { get; set; }            // newest entire, partial or new-build event
+    public int Score { get; set; }                         // 0-100, RoofLeadScoringEngine
+    public DateTime? ScoredAt { get; set; }
+    public DateTime FirstSeenAt { get; set; }
+    public DateTime LastSeenAt { get; set; }
+    public List<RoofEventRecord> Events { get; set; } = new();
+    public List<RoofLeadSignal> Signals { get; set; } = new();
+}
+
+/// <summary>One roofing record about a home. Upserted on (source, source record id, kind, home); never
+/// deleted because a later run left it out, since a TDI run only re-checks stale addresses.</summary>
+public class RoofEventRecord
+{
+    public Guid Id { get; set; }
+    public Guid PropertyId { get; set; }
+    public RoofSource Source { get; set; }
+    public string SourceRecordId { get; set; } = null!;
+    public RoofEventKind Kind { get; set; }
+    public DateOnly EventDate { get; set; }
+    public string Address { get; set; } = null!;           // this record's own spelling
+    public string? BuildingType { get; set; }
+    public string? Contractor { get; set; }                // a business name the permit shows
+    public decimal? Valuation { get; set; }
+    public bool RecordsArea { get; set; }
+    public string? RecordUrl { get; set; }
+    public DateTime ScrapedAt { get; set; }
+    public DateTime FirstSeenAt { get; set; }
+}
+
+public class RoofLeadSignal
+{
+    public Guid Id { get; set; }
+    public Guid PropertyId { get; set; }
+    public string SignalType { get; set; } = null!;
+    public string Description { get; set; } = null!;
+    public int Weight { get; set; }
+}
+
+/// <summary>A user's own note on a home (knocked, sold, roof already new...). One per user and home.</summary>
+public class RoofLeadOutcome
+{
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public Guid PropertyId { get; set; }
+    public RoofOutcomeKind Outcome { get; set; }
+    public int ScoreAtTag { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}
+
+/// <summary>A home whose owner asked to be left off. Keyed by address_key so it survives
+/// re-ingestion: rows for the key are dropped before they are stored.</summary>
+public class RoofOptOut
+{
+    public Guid Id { get; set; }
+    public string AddressKey { get; set; } = null!;
+    public string? Note { get; set; }
+    public DateTime CreatedAt { get; set; }
 }

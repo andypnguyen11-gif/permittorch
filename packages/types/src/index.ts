@@ -233,3 +233,38 @@ export interface EarlyProjectsResponse extends Paged<EarlyProject> {
 export type FeedbackType = "IDEA" | "PROBLEM" | "DATA_REQUEST" | "OTHER";
 /** The sender is always the signed-in account; the body never names a user. */
 export interface FeedbackInput { type: FeedbackType; message: string; pagePath: string | null; }
+
+// ── Roof leads (homes for roofers) ──────────────────────────────────────────────
+export type RoofEventKind = "ENTIRE_REROOF" | "PARTIAL_REROOF" | "NEW_BUILD" | "YEAR_BUILT" | "CHECKED";
+export type RoofConfidence = "HIGH" | "MEDIUM" | "LOW";
+export type RoofSource = "TDI_WINDSTORM" | "HOUSTON_SOLD_PERMITS" | "HCAD" | "HCAD_PERMITS";
+export type RoofOutcome = "KNOCKED" | "APPOINTMENT" | "SOLD" | "NOT_INTERESTED" | "ROOF_ALREADY_NEW";
+
+export interface RoofEvent {
+  id: string; source: RoofSource; sourceLabel: string; kind: RoofEventKind; kindLabel: string;
+  eventDate: string; description: string; sourceRecordId: string; contractor: string | null;
+  valuation: number | null; buildingType: string | null; recordUrl: string | null; firstSeenAt: string;
+}
+
+export interface RoofSignal { signalType: string; description: string; weight: number; }
+
+export interface RoofHome {
+  id: string; marketSlug: string; address: string; city: string | null; zip: string | null; county: string | null;
+  buildingType: string | null; roofDate: string | null; roofAgeYears: number | null; roofEvent: RoofEventKind | null;
+  confidence: RoofConfidence | null; confidenceLabel: string; evidence: string; recordsArea: boolean;
+  partialReroofDate: string | null; lastCheckedOn: string | null; latestWorkOn: string | null;
+  score: number; myOutcome: RoofOutcome | null; myOutcomeLabel: string | null; firstSeenAt: string;
+  events?: RoofEvent[] | null; signals?: RoofSignal[] | null;
+}
+
+export interface NewRoof {
+  eventId: string; homeId: string; address: string; city: string | null; zip: string | null;
+  kind: RoofEventKind; kindLabel: string; eventDate: string; source: RoofSource; sourceLabel: string;
+  sourceRecordId: string; description: string; contractor: string | null; valuation: number | null;
+  recordUrl: string | null; firstSeenAt: string;
+}
+
+export interface RoofZip { zip: string; homes: number; }
+export interface RoofMarket { slug: string; name: string; homes: number; zips: RoofZip[]; }
+export interface RoofSourceFreshness { source: RoofSource; label: string; newestRecordOn: string | null; lastUpdatedAt: string | null; }
+export interface RoofOverview { markets: RoofMarket[]; sources: RoofSourceFreshness[]; lastUpdatedAt: string | null; }

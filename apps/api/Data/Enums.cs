@@ -46,7 +46,7 @@ public enum LeadStanding
 // PreSprinkler sources feed the admin-only pre_sprinkler_* tables, and nothing else. EarlyProjects
 // sources feed early_projects: projects found before any fire-protection permit, shown to subscribers
 // in their own list. Stored as an integer: only ever append.
-public enum SourceFeed { Fire, PreSprinkler, EarlyProjects }
+public enum SourceFeed { Fire, PreSprinkler, EarlyProjects, RoofLeads }
 
 // What an early project record is: a building permit application the city is still reviewing, or a
 // case on a planning body's agenda, or a project on the state's housing tax credit lists.
@@ -77,3 +77,13 @@ public enum SprinklerCheckStatus { NoneFound, Found, Unavailable }
 public enum PreSprinklerStanding { Open, SprinklerFiled, CheckUnavailable, NoLongerListed }
 public enum PreSprinklerContactRole { Contractor, Applicant, Owner, Architect, Engineer, Other }
 public enum FeedbackType { Idea, Problem, DataRequest, Other }
+
+// Roof leads (homes, for roofers). What a roofing record says happened at a home. Checked: a source
+// was searched for the address on that date and held no roofing record; never roof work.
+// Stored as integers: only ever append.
+public enum RoofEventKind { EntireReroof, PartialReroof, NewBuild, YearBuilt, Checked }
+public enum RoofConfidence { High, Medium, Low }
+// Which public record a roof event came from.
+public enum RoofSource { TdiWindstorm, HoustonSoldPermits, Hcad, HcadPermits }
+// A roofer's own note on a home, for checking the list against what they find at the door.
+public enum RoofOutcomeKind { Knocked, Appointment, Sold, NotInterested, RoofAlreadyNew }

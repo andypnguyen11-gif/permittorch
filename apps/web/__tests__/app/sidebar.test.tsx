@@ -12,7 +12,7 @@ vi.mock("@/components/app/use-api-token", () => ({ useApiToken: () => async () =
 describe("Sidebar", () => {
   it("renders the member nav items", () => {
     render(<Sidebar role="MEMBER" />);
-    for (const label of ["Overview", "Leads", "Early projects", "Saved", "Alerts", "Markets", "Account"]) {
+    for (const label of ["Overview", "Leads", "Early projects", "Roof leads", "Saved", "Alerts", "Markets", "Account"]) {
       expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
     }
     expect(screen.getByRole("link", { name: "Early projects" })).toHaveAttribute("href", "/app/early-projects");

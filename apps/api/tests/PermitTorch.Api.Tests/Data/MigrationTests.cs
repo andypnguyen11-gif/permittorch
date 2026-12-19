@@ -92,9 +92,27 @@ public class MigrationTests : IAsyncLifetime
                 "RemovePlaceholderOwnersAndTestPermit", "ClearProjectValuesOfZero",
                 "AddTermsAcceptances", "AddRemovals", "AddContractorStatus", "AddLeadStanding", "AddSourcePublishingSettings",
                 "AddPreSprinklerLeads", "AddEmailPreferenceMarkets", "AddFeedback", "AddLeadOutcomes", "AddScoringVersion",
-                "AddEarlyProjects", "AddSourceNamesFilerOnly", "AddEmailPreferenceContent",
+                "AddEarlyProjects", "AddSourceNamesFilerOnly", "AddEmailPreferenceContent", "AddRoofLeads",
             },
             applied.Select(m => m[(m.IndexOf('_') + 1)..]).ToArray());
+    }
+
+    [Fact]
+    public async Task Roof_tables_key_homes_by_address_key_and_events_by_source_record_and_home()
+    {
+        await using var db = CreateContext();
+        await db.Database.MigrateAsync();
+
+        var indexes = await db.Database
+            .SqlQuery<string>($"SELECT indexdef AS \"Value\" FROM pg_indexes WHERE tablename IN ('roof_properties', 'roof_events', 'roof_opt_outs') AND indexdef LIKE 'CREATE UNIQUE%'")
+            .ToListAsync();
+        Assert.Contains(indexes, i => i.Contains("roof_properties") && i.Contains("(address_key)"));
+        Assert.Contains(indexes, i => i.Contains("roof_events") && i.Contains("(source, source_record_id, kind, property_id)"));
+        Assert.Contains(indexes, i => i.Contains("roof_opt_outs") && i.Contains("(address_key)"));
+        var listIndex = await db.Database
+            .SqlQuery<string>($"SELECT indexdef AS \"Value\" FROM pg_indexes WHERE indexname = 'ix_roof_properties_market_slug_zip_score'")
+            .SingleAsync();
+        Assert.Contains("(market_slug, zip, score)", listIndex);
     }
 
     // Nullable on purpose: a lead or permit stored before this release reads as not yet assessed

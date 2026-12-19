@@ -5,6 +5,8 @@ using Microsoft.Extensions.Options;
 using PermitTorch.Api.Domain.Scoring;
 using PermitTorch.Api.Features.EarlyProjects;
 using PermitTorch.Api.Features.PreSprinkler;
+using PermitTorch.Api.Features.RoofLeads;
+using PermitTorch.Api.Infrastructure.RoofLeads;
 using PermitTorch.Api.Infrastructure;
 using PermitTorch.Api.Infrastructure.Apify;
 using PermitTorch.Api.Infrastructure.BusinessListings;
@@ -58,6 +60,18 @@ public static class PipelineSetup
         services.AddSingleton(sp =>
             new EarlyProjectScoringEngine(sp.GetRequiredService<IOptions<EarlyProjectScoringOptions>>().Value));
 
+        // Roof leads (homes for roofers): three Apify tasks sharing one row shape, its own tables,
+        // scoring and jobs. Its ingestion stays off until an APIFY_ROOFLEADS_*_TASK_ID is set.
+        services.AddHttpClient(ApifyRoofLeadSource.HttpClientName, client =>
+        {
+            client.BaseAddress = new Uri("https://api.apify.com");
+        });
+        services.AddScoped<IRoofLeadSource, ApifyRoofLeadSource>();
+        services.Configure<RoofLeadScoringOptions>(configuration.GetSection("RoofLeadScoring"));
+        services.AddSingleton(sp =>
+            new RoofLeadScoringEngine(sp.GetRequiredService<IOptions<RoofLeadScoringOptions>>().Value));
+        services.AddScoped<RoofLeadRescorer>();
+
         // Business listings for company names on early projects. Off until GOOGLE_PLACES_API_KEY is set.
         services.AddHttpClient(GooglePlacesBusinessDirectory.HttpClientName, client =>
         {
@@ -82,6 +96,8 @@ public static class PipelineSetup
             services.AddHostedService<PreSprinklerRescoringJob>();
             services.AddHostedService<EarlyProjectIngestionJob>();
             services.AddHostedService<EarlyProjectRescoringJob>();
+            services.AddHostedService<RoofLeadIngestionJob>();
+            services.AddHostedService<RoofLeadRescoringJob>();
         }
 
         return services;
