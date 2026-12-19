@@ -30,6 +30,11 @@ public class AppDbContext : DbContext
     public DbSet<PreSprinklerSignal> PreSprinklerSignals => Set<PreSprinklerSignal>();
     public DbSet<EarlyProject> EarlyProjects => Set<EarlyProject>();
     public DbSet<EarlyProjectSignal> EarlyProjectSignals => Set<EarlyProjectSignal>();
+    public DbSet<RoofProperty> RoofProperties => Set<RoofProperty>();
+    public DbSet<RoofEventRecord> RoofEvents => Set<RoofEventRecord>();
+    public DbSet<RoofLeadSignal> RoofLeadSignals => Set<RoofLeadSignal>();
+    public DbSet<RoofLeadOutcome> RoofLeadOutcomes => Set<RoofLeadOutcome>();
+    public DbSet<RoofOptOut> RoofOptOuts => Set<RoofOptOut>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -178,6 +183,63 @@ public class AppDbContext : DbContext
             e.HasOne<ScraperRun>().WithMany().HasForeignKey(p => p.LastRunId);
             e.HasMany(p => p.Signals).WithOne().HasForeignKey(s => s.ProjectId).OnDelete(DeleteBehavior.Cascade);
             e.Property(p => p.Parties).HasColumnType("jsonb");
+        });
+
+        modelBuilder.Entity<ScraperRun>(e => e.Property(r => r.ApifyTaskId).HasMaxLength(64));
+
+        modelBuilder.Entity<RoofProperty>(e =>
+        {
+            e.ToTable("roof_properties");
+            e.HasIndex(p => p.AddressKey).IsUnique();
+            e.HasIndex(p => new { p.MarketSlug, p.Zip, p.Score });
+            e.HasIndex(p => new { p.Zip, p.Street });
+            e.Property(p => p.AddressKey).HasMaxLength(300);
+            e.Property(p => p.MarketSlug).HasMaxLength(100);
+            e.Property(p => p.Address).HasMaxLength(200);
+            e.Property(p => p.Street).HasMaxLength(200);
+            e.Property(p => p.City).HasMaxLength(80);
+            e.Property(p => p.Zip).HasMaxLength(5);
+            e.Property(p => p.County).HasMaxLength(80);
+            e.Property(p => p.BuildingType).HasMaxLength(80);
+            e.Property(p => p.RoofSourceRecordId).HasMaxLength(100);
+            e.HasMany(p => p.Events).WithOne().HasForeignKey(x => x.PropertyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(p => p.Signals).WithOne().HasForeignKey(x => x.PropertyId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RoofEventRecord>(e =>
+        {
+            e.ToTable("roof_events");
+            e.HasIndex(x => new { x.Source, x.SourceRecordId, x.Kind, x.PropertyId }).IsUnique();
+            e.HasIndex(x => new { x.Kind, x.EventDate });
+            e.HasIndex(x => x.PropertyId);
+            e.Property(x => x.SourceRecordId).HasMaxLength(100);
+            e.Property(x => x.Address).HasMaxLength(200);
+            e.Property(x => x.BuildingType).HasMaxLength(80);
+            e.Property(x => x.Contractor).HasMaxLength(200);
+            e.Property(x => x.RecordUrl).HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<RoofLeadSignal>(e =>
+        {
+            e.ToTable("roof_lead_signals");
+            e.HasIndex(x => x.PropertyId);
+        });
+
+        modelBuilder.Entity<RoofLeadOutcome>(e =>
+        {
+            e.ToTable("roof_lead_outcomes");
+            e.HasIndex(x => new { x.UserId, x.PropertyId }).IsUnique();
+            e.HasIndex(x => x.PropertyId);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<RoofProperty>().WithMany().HasForeignKey(x => x.PropertyId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RoofOptOut>(e =>
+        {
+            e.ToTable("roof_opt_outs");
+            e.HasIndex(x => x.AddressKey).IsUnique();
+            e.Property(x => x.AddressKey).HasMaxLength(300);
+            e.Property(x => x.Note).HasMaxLength(500);
         });
 
     }

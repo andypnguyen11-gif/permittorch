@@ -9,9 +9,11 @@ import type {
   AccountMe, AdminSource, DigestFrequency, EarlyProject, EarlyProjectsResponse, EmailPreferences, FeedbackInput, LeadDetail, LeadsResponse,
   Market, Paged, PlanTier, PreSprinklerLead, PreSprinklerMarket, Removal, RemovalPreview, RemovalRecord,
   SavedLeadItem, SavedLeadStatus, ScraperRunSummary, LeadOutcomeReport,
+  NewRoof, RoofHome, RoofOutcome, RoofOverview,
 } from "@permittorch/types";
 import {
   ApiError, type CreateRemovalInput, type EarlyProjectsQuery, type LeadsExport, type LeadsQuery, type PreSprinklerQuery,
+  type NewRoofsQuery, type RoofHomesQuery,
 } from "@/lib/api";
 import { mockLeads, mockLeadsResponse, mockLeadDetail } from "./leads";
 import { mockSavedLeads } from "./saved";
@@ -22,6 +24,7 @@ import {
 } from "./admin";
 
 import { mockEarlyProjects, mockEarlyProjectSignals } from "./early-projects";
+import { mockNewRoofs, mockRoofHomeDetail, mockRoofHomes, mockRoofOverview } from "./roof-leads";
 
 // In-memory saved-leads state so optimistic UI flows work in mock dev.
 const savedState: SavedLeadItem[] = [...mockSavedLeads];
@@ -151,8 +154,36 @@ export async function getEarlyProject(id: string): Promise<EarlyProject> {
   return { ...project, signals: mockEarlyProjectSignals };
 }
 
+export async function getRoofOverview(): Promise<RoofOverview> { return mockRoofOverview; }
+
+export async function getRoofHomes(params: RoofHomesQuery): Promise<Paged<RoofHome>> {
+  const items = mockRoofHomes.filter((h) => (!params.zip || h.zip === params.zip)
+    && (h.roofAgeYears ?? -1) >= (params.minAge ?? 15));
+  return { items, total: items.length, page: 1, pageSize: 50 };
+}
+
+export async function getRoofHome(id: string): Promise<RoofHome> {
+  if (id !== mockRoofHomeDetail.id && !mockRoofHomes.some((h) => h.id === id)) throw new ApiError("Not found", 404);
+  return { ...mockRoofHomeDetail, ...mockRoofHomes.find((h) => h.id === id), events: mockRoofHomeDetail.events, signals: mockRoofHomeDetail.signals };
+}
+
+export async function getNewRoofs(params: NewRoofsQuery): Promise<Paged<NewRoof>> {
+  const items = mockNewRoofs.filter((r) => !params.kind || r.kind === params.kind);
+  return { items, total: items.length, page: 1, pageSize: 50 };
+}
+
+export async function setRoofOutcome(homeId: string, outcome: RoofOutcome): Promise<void> { void homeId; void outcome; }
+export async function clearRoofOutcome(homeId: string): Promise<void> { void homeId; }
+export async function optOutRoofHome(homeId: string): Promise<void> { void homeId; }
+
+export async function exportRoofCsv(list: "homes" | "new-roofs"): Promise<LeadsExport> {
+  const text = list === "homes" ? "Address,City,ZIP\r\n5127 PEASE ST,HOUSTON,77023\r\n" : "Date,Address\r\n2026-12-17,2529 RUSK ST\r\n";
+  return { blob: new Blob([text], { type: "text/csv" }), truncated: false };
+}
+
 // Internal fixture exports for app tests.
 export { mockEarlyProjects, mockHousingProject } from "./early-projects";
+export { mockNewRoofs, mockRoofHomeDetail, mockRoofHomes, mockRoofOverview } from "./roof-leads";
 export { mockLeads, mockLeadDetails, mockLeadsResponse, mockLeadDetail } from "./leads";
 export { mockSavedLeads } from "./saved";
 export { mockAccountMe, mockAccountMarkets } from "./account";

@@ -27,6 +27,7 @@ import type {
   SavedLeadStatus, LeadOutcome, LeadOutcomeReport, PermitAgeFilter,
   ScraperRunSummary,
   EarlyProject, EarlyProjectKind, EarlyProjectsResponse,
+  NewRoof, RoofConfidence, RoofEventKind, RoofHome, RoofOutcome, RoofOverview,
 } from "@permittorch/types";
 import { resolveApiBaseUrl } from "@/lib/api-base-url";
 
@@ -417,4 +418,86 @@ export async function getBusinessListings(projectId: string, name: string, token
 export async function getEarlyProject(id: string, token: string): Promise<EarlyProject> {
   if (isMock()) return (await fixtures()).getEarlyProject(id);
   return apiFetch<EarlyProject>(`/api/early-projects/${encodeURIComponent(id)}`, {}, token);
+}
+
+// ── Roof leads ──────────────────────────────────────────────────────────────────
+/** Filters of the aging-roofs list. The API validates every one again. */
+export interface RoofHomesQuery {
+  market?: string; zip?: string; minAge?: number; confidence?: RoofConfidence; q?: string;
+  page?: number; pageSize?: number;
+}
+
+/** Filters of the new-roofs list: roofing work in the last `days` days. */
+export interface NewRoofsQuery {
+  market?: string; zip?: string; days?: number; kind?: RoofEventKind; q?: string; page?: number; pageSize?: number;
+}
+
+const roofHomeParams = (p: RoofHomesQuery) => ({
+  market: p.market, zip: p.zip, minAge: p.minAge, confidence: p.confidence, q: p.q,
+});
+const newRoofParams = (p: NewRoofsQuery) => ({ market: p.market, zip: p.zip, days: p.days, kind: p.kind, q: p.q });
+
+export async function getRoofOverview(token: string): Promise<RoofOverview> {
+  if (isMock()) return (await fixtures()).getRoofOverview();
+  return apiFetch<RoofOverview>("/api/roof-leads", {}, token);
+}
+
+export async function getRoofHomes(params: RoofHomesQuery, token: string): Promise<Paged<RoofHome>> {
+  if (isMock()) return (await fixtures()).getRoofHomes(params);
+  const qs = buildQuery({ ...roofHomeParams(params), page: params.page, pageSize: params.pageSize });
+  return apiFetch<Paged<RoofHome>>(`/api/roof-leads/homes${qs}`, {}, token);
+}
+
+export async function getRoofHome(id: string, token: string): Promise<RoofHome> {
+  if (isMock()) return (await fixtures()).getRoofHome(id);
+  return apiFetch<RoofHome>(`/api/roof-leads/homes/${encodeURIComponent(id)}`, {}, token);
+}
+
+export async function getNewRoofs(params: NewRoofsQuery, token: string): Promise<Paged<NewRoof>> {
+  if (isMock()) return (await fixtures()).getNewRoofs(params);
+  const qs = buildQuery({ ...newRoofParams(params), page: params.page, pageSize: params.pageSize });
+  return apiFetch<Paged<NewRoof>>(`/api/roof-leads/new-roofs${qs}`, {}, token);
+}
+
+export async function setRoofOutcome(homeId: string, outcome: RoofOutcome, token: string): Promise<void> {
+  if (isMock()) return (await fixtures()).setRoofOutcome(homeId, outcome);
+  await apiFetch(`/api/roof-leads/homes/${encodeURIComponent(homeId)}/outcome`,
+    { method: "PUT", body: JSON.stringify({ outcome }) }, token);
+}
+
+export async function clearRoofOutcome(homeId: string, token: string): Promise<void> {
+  if (isMock()) return (await fixtures()).clearRoofOutcome(homeId);
+  await apiFetch(`/api/roof-leads/homes/${encodeURIComponent(homeId)}/outcome`, { method: "DELETE" }, token);
+}
+
+/** Staff only: an owner asked to be left off. The home is deleted and kept off by its address. */
+export async function optOutRoofHome(homeId: string, note: string, token: string): Promise<void> {
+  if (isMock()) return (await fixtures()).optOutRoofHome(homeId);
+  await apiFetch(`/api/admin/roof-leads/homes/${encodeURIComponent(homeId)}/opt-out`,
+    { method: "POST", body: JSON.stringify({ note }) }, token);
+}
+
+/** Either list as CSV, with the filters on screen (every page of it). */
+export async function exportRoofCsv(list: "homes" | "new-roofs", params: RoofHomesQuery & NewRoofsQuery,
+  token: string): Promise<LeadsExport> {
+  if (isMock()) return (await fixtures()).exportRoofCsv(list);
+  const base = resolveApiBaseUrl({
+    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
+    NODE_ENV: process.env.NODE_ENV,
+  });
+  const qs = buildQuery(list === "homes" ? roofHomeParams(params) : newRoofParams(params));
+  const res = await fetch(`${base}/api/roof-leads/${list}/export.csv${qs}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    let message = `API request failed with status ${res.status}`;
+    try {
+      const body = (await res.json()) as { error?: string };
+      if (body.error) message = body.error;
+    } catch {
+      // Non-JSON error body: keep the generic message.
+    }
+    throw new ApiError(message, res.status);
+  }
+  return { blob: await res.blob(), truncated: res.headers.get("X-Truncated") === "true" };
 }

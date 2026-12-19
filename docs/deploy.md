@@ -47,6 +47,7 @@ Service settings are applied through the Railway API or the dashboard. They are 
 - `Access__FreeForAll=true`: the free pilot (see "Free pilot"). Unset or `false`, access comes from paid subscriptions.
 - `STRIPE_MANAGED_PAYMENTS=true`: Checkout Sessions make Stripe the merchant of record (Stripe Managed Payments: Stripe collects and remits sales tax, handles fraud, disputes and receipts, for 3.5% on top of processing). Any other value, or unset, sends a plain checkout. Turn it on only once Managed Payments is enabled for the account in the Dashboard (Settings → Managed Payments).
 - `APIFY_PRESPRINKLER_TASK_ID`: the pre-sprinkler task (see "Pre-sprinkler leads (admin only)"). Unset, that ingestion is off.
+- `APIFY_ROOFLEADS_TDI_TASK_ID`, `APIFY_ROOFLEADS_HOUSTON_TASK_ID`, `APIFY_ROOFLEADS_HCAD_TASK_ID`: the roof-leads tasks (see "Roof leads"). Each one unset turns that source off.
 - **Deliberately unset:**
   - `SENTRY_DSN`: Sentry stays off until it is set.
   - `SEED_SAMPLE_DATA`, `SEED_E2E_IDENTITIES`, `SUPERADMIN_FIREBASE_UID`, `E2E_*`: sample data and test identities never belong in production. The seeder ignores the two flags in Production anyway and logs a `WARN` naming them.
@@ -439,6 +440,44 @@ railway ssh --service Postgres -- sh -c 'psql -U "$PGUSER" -d "$PGDATABASE" -c "
 ```
 
 Kind: 0 building application, 1 planning case. Standing: 0 open, 1 low relevance, 2 aged.
+
+## Roof leads (homes for roofers)
+
+Homes ranked by roof age, for roofers in Houston and Galveston County, at `/app/roof-leads`. The rows come
+from three private actors in the `scrapelabmax` Apify account (repo `roofing-scraper`), which all write one
+row shape. They are stored in `roof_properties`, `roof_events`, `roof_lead_signals`, `roof_lead_outcomes` and
+`roof_opt_outs`, and never enter the fire tables. Runs are recorded in `scraper_runs` with `feed = 3` and the
+task id in `apify_task_id`.
+
+| Source | Actor | Task | Schedule (UTC) | Input |
+| --- | --- | --- | --- | --- |
+| TDI windstorm certificates | `roofing-tdi-windstorm` | `permittorch-roof-tdi-monthly` (`2EYjgyB3TCLzRlNVM`) | 07:00 on the 1st | `{"zips":["77550"],"refreshDays":90}` |
+| City of Houston re-roof permits | `roofing-houston-permits` | `permittorch-roof-houston-weekly` (`o73lbTq06L8ldAtz8`) | Mondays 08:00 | `{"zips":[],"lookbackDays":7}` |
+| HCAD year built and roof permits | `roofing-hcad-loader` | `permittorch-roof-hcad-quarterly` (`bAQnqHV5KqHvE0mWC`) | 09:00 on Jan, Apr, Jul, Oct 1 | `{"zips":["77023"]}` |
+
+- **Variables (api service):** the three `APIFY_ROOFLEADS_*_TASK_ID` above, with the same `APIFY_TOKEN`.
+- **Never** set `DATABASE_URL` on the roofing actors to PermitTorch's database: the scrapers' own optional
+  Postgres writer creates a table also named `roof_events`. PermitTorch reads the Apify datasets only.
+- **Paging:** a run's dataset is read 1,000 rows at a time until exhausted (an HCAD ZIP is about 5,800 rows).
+  There is no record cap. The `scraper_runs` row is written after the whole run is stored, so a run stopped
+  halfway is read again; the upserts make that harmless.
+- **Keys:** a home is keyed by the scrapers' `address_key`; PermitTorch never builds one. A row without it
+  (an actor build older than 0.1.4) is refused. An event is upserted on (source, source record id, kind,
+  home) and never deleted because a later run left it out: a TDI run only re-checks stale addresses.
+- **Merge and score:** `RoofMerge` ports the scraper's merge rules (newest entire re-roof, new build or
+  year built dates the roof; a partial re-roof never does). `RoofLeadScoringEngine` scores 0-100 from
+  weights in `RoofLeadScoring:Weights`. Every home is rescored daily, because roofs age with the calendar.
+- **Markets:** `RoofLeads:Markets` (defaults: `houston-tx` for county HARRIS or city HOUSTON, `galveston-tx`
+  for county GALVESTON). A row in no market is not stored. Adding an area is a market entry plus a ZIP in
+  the task input.
+- **Who sees it:** staff, everyone while `Access__FreeForAll=true`, and the accounts listed in
+  `RoofLeads__AllowedEmails` (comma-separated). Checked by the API on every request.
+- **More ZIPs:** add them to the task input (`zips`) in Apify. HCAD is about 90 s per ZIP; TDI takes hours per
+  ZIP at 1.5 s per request, and a stopped run resumes on the next one.
+- **Backfill:** run the Houston task once with `{"zips":[],"dateFrom":"<3 years ago>","dateTo":"<yesterday>"}`
+  and a 4 h timeout (done on 2026-12-19).
+- **Owner opt-out:** staff open the home and use "Owner opt-out". The address key goes into `roof_opt_outs`
+  and the home is deleted; later rows for that key are dropped.
 
 ## Stale-source alert
 
