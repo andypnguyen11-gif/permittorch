@@ -458,6 +458,8 @@ task id in `apify_task_id`.
 - **Variables (api service):** the three `APIFY_ROOFLEADS_*_TASK_ID` above, with the same `APIFY_TOKEN`.
 - **Never** set `DATABASE_URL` on the roofing actors to PermitTorch's database: the scrapers' own optional
   Postgres writer creates a table also named `roof_events`. PermitTorch reads the Apify datasets only.
+- **Which runs:** succeeded, timed-out and aborted runs are all read. A TDI run marks each address checked
+  as soon as its rows are written, so a run that hit its timeout still holds rows no later run repeats.
 - **Paging:** a run's dataset is read 1,000 rows at a time until exhausted (an HCAD ZIP is about 5,800 rows).
   There is no record cap. The `scraper_runs` row is written after the whole run is stored, so a run stopped
   halfway is read again; the upserts make that harmless.

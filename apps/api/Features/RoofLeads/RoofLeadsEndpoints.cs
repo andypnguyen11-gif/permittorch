@@ -93,7 +93,7 @@ public static class RoofLeadsEndpoints
         var scraped = await db.RoofEvents.GroupBy(e => e.Source)
             .Select(g => new { Source = g.Key, Last = g.Max(e => e.ScrapedAt) })
             .ToListAsync(ct);
-        var lastRun = await db.ScraperRuns.Where(r => r.Feed == SourceFeed.RoofLeads && r.Status == "SUCCEEDED")
+        var lastRun = await db.ScraperRuns.Where(r => r.Feed == SourceFeed.RoofLeads && r.Status != RoofLeadIngestionJob.FailedRunStatus)
             .MaxAsync(r => (DateTime?)(r.FinishedAt ?? r.StartedAt), ct);
         var sources = Enum.GetValues<RoofSource>()
             .Where(s => scraped.Any(x => x.Source == s))
