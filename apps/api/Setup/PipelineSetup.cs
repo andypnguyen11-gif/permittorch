@@ -6,6 +6,8 @@ using PermitTorch.Api.Domain.Scoring;
 using PermitTorch.Api.Features.EarlyProjects;
 using PermitTorch.Api.Features.PreSprinkler;
 using PermitTorch.Api.Features.RoofLeads;
+using PermitTorch.Api.Features.SocialLeads;
+using PermitTorch.Api.Infrastructure.SocialLeads;
 using PermitTorch.Api.Infrastructure.RoofLeads;
 using PermitTorch.Api.Infrastructure;
 using PermitTorch.Api.Infrastructure.Apify;
@@ -72,6 +74,17 @@ public static class PipelineSetup
             new RoofLeadScoringEngine(sp.GetRequiredService<IOptions<RoofLeadScoringOptions>>().Value));
         services.AddScoped<RoofLeadRescorer>();
 
+        // Social leads: public posts that read as leads, one Apify task per trade, in its own table.
+        // Its ingestion stays off until an APIFY_SOCIALLEADS_*_TASK_ID is set.
+        services.AddHttpClient(ApifySocialLeadSource.HttpClientName, client =>
+        {
+            client.BaseAddress = new Uri("https://api.apify.com");
+        });
+        services.AddScoped<ISocialLeadSource, ApifySocialLeadSource>();
+        services.Configure<SocialLeadScoringOptions>(configuration.GetSection("SocialLeadScoring"));
+        services.AddSingleton(sp =>
+            new SocialLeadScoringEngine(sp.GetRequiredService<IOptions<SocialLeadScoringOptions>>().Value));
+
         // Business listings for company names on early projects. Off until GOOGLE_PLACES_API_KEY is set.
         services.AddHttpClient(GooglePlacesBusinessDirectory.HttpClientName, client =>
         {
@@ -98,6 +111,7 @@ public static class PipelineSetup
             services.AddHostedService<EarlyProjectRescoringJob>();
             services.AddHostedService<RoofLeadIngestionJob>();
             services.AddHostedService<RoofLeadRescoringJob>();
+            services.AddHostedService<SocialLeadIngestionJob>();
         }
 
         return services;

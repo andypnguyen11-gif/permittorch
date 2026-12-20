@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 // An unknown feed (the web app deployed behind the API) reads as Fire, as it always has.
 const FEED_LABELS: Record<string, string> = {
   FIRE: "Fire", PRE_SPRINKLER: "Pre-sprinkler", EARLY_PROJECTS: "Early projects",
+  ROOF_LEADS: "Roof leads", SOCIAL_LEADS: "Social leads",
 };
 
 export function formatDuration(seconds: number): string {

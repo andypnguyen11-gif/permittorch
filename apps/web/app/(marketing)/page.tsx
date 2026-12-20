@@ -15,7 +15,7 @@ export const metadata: Metadata = buildMetadata({
   title: "PermitTorch — Fire Protection Leads From Public Permit Data",
   absoluteTitle: true,
   description:
-    "PermitTorch monitors public permit and inspection records and identifies fire-protection opportunities before they disappear into another spreadsheet.",
+    "PermitTorch monitors public permit and inspection records and finds fire-protection opportunities, plus roof leads and public requests for contractors in select areas.",
   path: "/",
 });
 
@@ -24,8 +24,8 @@ export const revalidate = 3600;
 
 const VALUE_BULLETS = [
   {
-    title: "Built only for fire protection",
-    body: "No plumbing permits, no roofing noise. Sprinkler, alarm, suppression, kitchen systems, and inspections — that is the whole feed.",
+    title: "Built for the trade you work in",
+    body: "Fire contractors get sprinkler, alarm, suppression, kitchen systems, and inspections, with no plumbing or fence permits in the way. Roofers get their own list.",
   },
   {
     title: "Every score is explained",
@@ -38,6 +38,25 @@ const VALUE_BULLETS = [
   {
     title: "Straight to the record",
     body: "Each lead links to the official government permit page, so you can verify before you drive across town.",
+  },
+];
+
+// Each of these is live only in the areas it names: say so, never imply every market.
+const MORE_LEADS = [
+  {
+    title: "Roof leads",
+    where: "Houston and Galveston County",
+    body: "Homes ranked by roof age from public records: re-roof certificates, roofing permits and appraisal data. Each home says what the record shows and how sure that is.",
+  },
+  {
+    title: "People asking for a contractor",
+    where: "Greater Houston, Galveston County and Metro Detroit",
+    body: "Public community posts where someone asks for a roofer or a fire-protection contractor, or a business announces an opening. Contractor advertising is filtered out.",
+  },
+  {
+    title: "Early projects",
+    where: "Metro Detroit",
+    body: "Building applications still in plan review and cases on planning agendas, read from public records before any fire-protection permit exists.",
   },
 ];
 
@@ -54,6 +73,7 @@ export default async function HomePage() {
           <p className="mt-6 text-lg leading-relaxed text-neutral-600">
             PermitTorch monitors public permit and inspection records and identifies
             fire-protection opportunities before they disappear into another spreadsheet.
+            Now with roof leads and public requests for contractors in select areas.
           </p>
           <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center md:justify-start">
             <Link href="/signup" className={ctaClasses("hero")}>
@@ -94,7 +114,7 @@ export default async function HomePage() {
       {/* Value bullets (social-proof-free) */}
       <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
         <h2 className="text-center text-3xl font-bold tracking-tight">
-          Why fire contractors use PermitTorch
+          Why contractors use PermitTorch
         </h2>
         <div className="mt-12 grid gap-6 sm:grid-cols-2">
           {VALUE_BULLETS.map((b) => (
@@ -103,6 +123,27 @@ export default async function HomePage() {
               <p className="mt-2 text-sm leading-relaxed text-neutral-600">{b.body}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Beyond fire permits */}
+      <section aria-labelledby="home-more-heading" className="border-t border-neutral-200 bg-neutral-50">
+        <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+          <h2 id="home-more-heading" className="text-center text-3xl font-bold tracking-tight">
+            More than fire permits
+          </h2>
+          <p className="mx-auto mt-4 max-w-2xl text-center text-neutral-600">
+            Three more lists, each in the areas where we have real data.
+          </p>
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {MORE_LEADS.map((m) => (
+              <div key={m.title} className="rounded-xl border border-neutral-200 bg-white p-6">
+                <h3 className="font-semibold">{m.title}</h3>
+                <p className="mt-1 text-xs font-medium uppercase tracking-wide text-orange-700">{m.where}</p>
+                <p className="mt-3 text-sm leading-relaxed text-neutral-600">{m.body}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 

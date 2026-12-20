@@ -11,6 +11,7 @@ using PermitTorch.Api.Features.Markets;
 using PermitTorch.Api.Features.PreSprinkler;
 using PermitTorch.Api.Features.RoofLeads;
 using PermitTorch.Api.Features.SampleLeads;
+using PermitTorch.Api.Features.SocialLeads;
 using PermitTorch.Api.Features.SavedLeads;
 
 namespace PermitTorch.Api.Features;
@@ -35,6 +36,7 @@ public static class FeatureEndpoints
         endpoints.MapPreSprinklerEndpoints();
         endpoints.MapEarlyProjectsEndpoints();
         endpoints.MapRoofLeadsEndpoints();
+        endpoints.MapSocialLeadsEndpoints();
         return endpoints;
     }
 }

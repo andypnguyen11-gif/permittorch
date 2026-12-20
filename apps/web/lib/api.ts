@@ -28,6 +28,7 @@ import type {
   ScraperRunSummary,
   EarlyProject, EarlyProjectKind, EarlyProjectsResponse,
   NewRoof, RoofConfidence, RoofEventKind, RoofHome, RoofOutcome, RoofOverview,
+  SocialLeadKind, SocialLeadsResponse, SocialSort, SocialTrade,
 } from "@permittorch/types";
 import { resolveApiBaseUrl } from "@/lib/api-base-url";
 
@@ -500,4 +501,26 @@ export async function exportRoofCsv(list: "homes" | "new-roofs", params: RoofHom
     throw new ApiError(message, res.status);
   }
   return { blob: await res.blob(), truncated: res.headers.get("X-Truncated") === "true" };
+}
+
+// ── Social leads ────────────────────────────────────────────────────────────────
+/** Filters of the social leads list. The API validates every one again. */
+export interface SocialLeadsQuery {
+  trade: SocialTrade; area?: string; kind?: SocialLeadKind; days?: number; q?: string; sort?: SocialSort;
+  page?: number; pageSize?: number;
+}
+
+export async function getSocialLeads(params: SocialLeadsQuery, token: string): Promise<SocialLeadsResponse> {
+  if (isMock()) return (await fixtures()).getSocialLeads(params);
+  const qs = buildQuery({
+    trade: params.trade, area: params.area, kind: params.kind, days: params.days, q: params.q, sort: params.sort,
+    page: params.page, pageSize: params.pageSize,
+  });
+  return apiFetch<SocialLeadsResponse>(`/api/social-leads${qs}`, {}, token);
+}
+
+/** Staff only: someone asked for their post to be taken down. It is deleted and kept off. */
+export async function removeSocialLead(id: string, token: string): Promise<void> {
+  if (isMock()) return (await fixtures()).removeSocialLead(id);
+  await apiFetch(`/api/admin/social-leads/${encodeURIComponent(id)}`, { method: "DELETE", body: JSON.stringify({}) }, token);
 }

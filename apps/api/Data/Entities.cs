@@ -492,3 +492,46 @@ public class RoofOptOut
     public string? Note { get; set; }
     public DateTime CreatedAt { get; set; }
 }
+
+/// <summary>A public social post that reads as a lead for one trade: someone asking for a contractor,
+/// or a business announcing an opening. A personal author is never named: only pages are. Kept
+/// apart from every permit table.</summary>
+public class SocialLead
+{
+    public Guid Id { get; set; }
+    public SocialTrade Trade { get; set; }
+    public SocialLeadKind Kind { get; set; }
+    public string PostId { get; set; } = null!;            // the network's own post id
+    public string Url { get; set; } = null!;
+    public string Message { get; set; } = null!;
+    public DateTime PublishedAt { get; set; }
+    public SocialAuthorKind AuthorKind { get; set; }
+    public string? PageName { get; set; }                  // pages only; a person's name is never stored
+    public string? GroupName { get; set; }
+    public string AreaSlug { get; set; } = null!;
+    public string Place { get; set; } = null!;             // the place name found in the post or its group
+    public int CommentsCount { get; set; }
+    public int ReactionsCount { get; set; }
+    public int Score { get; set; }
+    public DateTime FirstSeenAt { get; set; }
+    public DateTime LastSeenAt { get; set; }
+    public List<SocialLeadSignal> Signals { get; set; } = new();
+}
+
+public class SocialLeadSignal
+{
+    public Guid Id { get; set; }
+    public Guid SocialLeadId { get; set; }
+    public string SignalType { get; set; } = null!;
+    public string Description { get; set; } = null!;
+    public int Weight { get; set; }
+}
+
+/// <summary>A post taken down on request. Keyed by post id so a later run cannot bring it back.</summary>
+public class SocialLeadRemoval
+{
+    public Guid Id { get; set; }
+    public string PostId { get; set; } = null!;
+    public string? Note { get; set; }
+    public DateTime CreatedAt { get; set; }
+}

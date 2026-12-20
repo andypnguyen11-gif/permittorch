@@ -20,6 +20,14 @@ describe("privacy page", () => {
     expect(text).toMatch(/We do not call, text or email the people named in permit records/);
   });
 
+  it("says what is shown of a public social post and how its author has it removed", () => {
+    const { container } = render(<PrivacyPage />);
+    const text = container.textContent ?? "";
+    expect(text).toMatch(/We do not show or keep the name of a personal profile/);
+    expect(text).toMatch(/delete each post within 60 days/);
+    expect(text).toMatch(/email support@permittorch\.com with a link to the post/);
+  });
+
   it("says how a person asks to be removed, and by when we act", () => {
     const { container } = render(<PrivacyPage />);
     const text = container.textContent ?? "";

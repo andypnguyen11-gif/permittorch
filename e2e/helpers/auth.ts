@@ -36,7 +36,7 @@ export async function signIn(page: Page, user: TestUser): Promise<void> {
     throw new Error(`Sign-in as ${user.email} failed on /login: "${await formError.textContent()}"`);
   }
   await agreeToTermsIfAsked(page);
-  await expect(page.getByRole("heading", { level: 1, name: "Leads" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Fire leads" })).toBeVisible();
 }
 
 const termsGate = (page: Page) =>
@@ -56,7 +56,7 @@ export async function agreeToTerms(page: Page): Promise<void> {
 
 /** For a seeded user, who is asked only on the first sign-in after the terms change. */
 export async function agreeToTermsIfAsked(page: Page): Promise<void> {
-  const leads = page.getByRole("heading", { level: 1, name: "Leads", exact: true });
+  const leads = page.getByRole("heading", { level: 1, name: "Fire leads", exact: true });
   await expect(termsGate(page).or(leads)).toBeVisible();
   if (await termsGate(page).isVisible()) await agreeToTerms(page);
 }

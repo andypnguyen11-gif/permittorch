@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell, Bookmark, CreditCard, Database, Globe, Hammer, House, LayoutGrid,
-  ListChecks, MessageSquare, PlayCircle, Sparkles, Tags, Telescope, Users as UsersIcon, User, UserX, type LucideIcon,
+  ListChecks, MessageSquare, MessagesSquare, PlayCircle, Sparkles, Tags, Telescope, Users as UsersIcon, User, UserX, type LucideIcon,
 } from "lucide-react";
 import type { AccountMe, PlanTier } from "@permittorch/types";
 import { BrandMark } from "@/components/app/brand";
@@ -13,9 +13,10 @@ import { cn } from "@/lib/utils";
 
 const MAIN_NAV = [
   { href: "/app", label: "Overview", icon: LayoutGrid },
-  { href: "/app/leads", label: "Leads", icon: ListChecks },
+  { href: "/app/leads", label: "Fire leads", icon: ListChecks },
   { href: "/app/early-projects", label: "Early projects", icon: Telescope },
   { href: "/app/roof-leads", label: "Roof leads", icon: Hammer },
+  { href: "/app/social-leads", label: "Social leads", icon: MessagesSquare },
   { href: "/app/saved", label: "Saved", icon: Bookmark },
   { href: "/app/alerts", label: "Alerts", icon: Bell },
   { href: "/app/markets", label: "Markets", icon: Globe },

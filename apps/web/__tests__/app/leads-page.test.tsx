@@ -23,7 +23,7 @@ const renderPage = async (sp: Record<string, string>) =>
 describe("/app/leads page (mock API)", () => {
   it("renders every fixture lead with freshness and totals", async () => {
     await renderPage({});
-    expect(screen.getByRole("heading", { name: "Leads" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Fire leads" })).toBeInTheDocument();
     expect(screen.getByText(/Updated 12 minutes ago/)).toBeInTheDocument();
     expect(screen.getByText("Showing 1 to 25 of 25 results")).toBeInTheDocument();
     expect(within(screen.getByRole("table")).getAllByRole("link")).toHaveLength(25);

@@ -116,7 +116,7 @@ export interface AccountMe {
 export type DigestContent = "ALL" | "EARLY_PROJECTS" | "FIRE_LEADS";
 export interface EmailPreferences { frequency: DigestFrequency; marketSlugs: string[]; content?: DigestContent; }
 /** Which product a source or run feeds: fire permits, or the admin-only pre-sprinkler leads. */
-export type SourceFeed = "FIRE" | "PRE_SPRINKLER" | "EARLY_PROJECTS";
+export type SourceFeed = "FIRE" | "PRE_SPRINKLER" | "EARLY_PROJECTS" | "ROOF_LEADS" | "SOCIAL_LEADS";
 export interface AdminSource {
   id: string; name: string; city: string; state: string; active: boolean;
   healthStatus: HealthStatus; lastSuccessfulRunAt: string | null; recordsLastRun: number;
@@ -268,3 +268,24 @@ export interface RoofZip { zip: string; homes: number; }
 export interface RoofMarket { slug: string; name: string; homes: number; zips: RoofZip[]; }
 export interface RoofSourceFreshness { source: RoofSource; label: string; newestRecordOn: string | null; lastUpdatedAt: string | null; }
 export interface RoofOverview { markets: RoofMarket[]; sources: RoofSourceFreshness[]; lastUpdatedAt: string | null; }
+
+// ── Social leads (public posts that read as leads) ──────────────────────────────
+export type SocialTrade = "ROOFING" | "FIRE";
+export type SocialLeadKind = "REQUEST" | "OPENING";
+export type SocialSort = "NEWEST" | "SCORE";
+
+export interface SocialSignal { signalType: string; description: string; weight: number; }
+
+/** A personal author is never named: authorLabel says only what kind of author posted. */
+export interface SocialLead {
+  id: string; trade: SocialTrade; kind: SocialLeadKind; kindLabel: string; url: string; message: string;
+  publishedAt: string; authorKind: "PERSON" | "PAGE"; authorLabel: string; groupName: string | null;
+  areaSlug: string; place: string; commentsCount: number; score: number; firstSeenAt: string;
+  signals: SocialSignal[];
+}
+
+export interface SocialArea { slug: string; name: string; leads: number; }
+
+export interface SocialLeadsResponse extends Paged<SocialLead> {
+  areas: SocialArea[]; lastCheckedAt: string | null;
+}

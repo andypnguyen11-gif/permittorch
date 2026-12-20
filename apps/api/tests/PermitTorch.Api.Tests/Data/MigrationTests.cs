@@ -93,8 +93,23 @@ public class MigrationTests : IAsyncLifetime
                 "AddTermsAcceptances", "AddRemovals", "AddContractorStatus", "AddLeadStanding", "AddSourcePublishingSettings",
                 "AddPreSprinklerLeads", "AddEmailPreferenceMarkets", "AddFeedback", "AddLeadOutcomes", "AddScoringVersion",
                 "AddEarlyProjects", "AddSourceNamesFilerOnly", "AddEmailPreferenceContent", "AddRoofLeads",
+                "AddSocialLeads",
             },
             applied.Select(m => m[(m.IndexOf('_') + 1)..]).ToArray());
+    }
+
+    [Fact]
+    public async Task Social_leads_are_keyed_by_post_id_and_listed_by_trade_and_date()
+    {
+        await using var db = CreateContext();
+        await db.Database.MigrateAsync();
+
+        var indexes = await db.Database
+            .SqlQuery<string>($"SELECT indexdef AS \"Value\" FROM pg_indexes WHERE tablename IN ('social_leads', 'social_lead_removals')")
+            .ToListAsync();
+        Assert.Contains(indexes, i => i.StartsWith("CREATE UNIQUE") && i.Contains("social_leads") && i.Contains("(post_id)"));
+        Assert.Contains(indexes, i => i.StartsWith("CREATE UNIQUE") && i.Contains("social_lead_removals") && i.Contains("(post_id)"));
+        Assert.Contains(indexes, i => i.Contains("(trade, published_at)"));
     }
 
     [Fact]
