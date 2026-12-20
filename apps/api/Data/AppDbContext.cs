@@ -35,6 +35,11 @@ public class AppDbContext : DbContext
     public DbSet<RoofLeadSignal> RoofLeadSignals => Set<RoofLeadSignal>();
     public DbSet<RoofLeadOutcome> RoofLeadOutcomes => Set<RoofLeadOutcome>();
     public DbSet<RoofOptOut> RoofOptOuts => Set<RoofOptOut>();
+    public DbSet<SocialLead> SocialLeads => Set<SocialLead>();
+    public DbSet<SocialLeadSignal> SocialLeadSignals => Set<SocialLeadSignal>();
+    public DbSet<SocialLeadRemoval> SocialLeadRemovals => Set<SocialLeadRemoval>();
+
+    public const int SocialLead_MessageMax = 2000;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -186,6 +191,35 @@ public class AppDbContext : DbContext
         });
 
         modelBuilder.Entity<ScraperRun>(e => e.Property(r => r.ApifyTaskId).HasMaxLength(64));
+
+        modelBuilder.Entity<SocialLead>(e =>
+        {
+            e.ToTable("social_leads");
+            e.HasIndex(x => x.PostId).IsUnique();
+            e.HasIndex(x => new { x.Trade, x.PublishedAt });
+            e.Property(x => x.PostId).HasMaxLength(64);
+            e.Property(x => x.Url).HasMaxLength(500);
+            e.Property(x => x.Message).HasMaxLength(SocialLead_MessageMax);
+            e.Property(x => x.PageName).HasMaxLength(200);
+            e.Property(x => x.GroupName).HasMaxLength(200);
+            e.Property(x => x.AreaSlug).HasMaxLength(100);
+            e.Property(x => x.Place).HasMaxLength(100);
+            e.HasMany(x => x.Signals).WithOne().HasForeignKey(s => s.SocialLeadId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SocialLeadSignal>(e =>
+        {
+            e.ToTable("social_lead_signals");
+            e.HasIndex(x => x.SocialLeadId);
+        });
+
+        modelBuilder.Entity<SocialLeadRemoval>(e =>
+        {
+            e.ToTable("social_lead_removals");
+            e.HasIndex(x => x.PostId).IsUnique();
+            e.Property(x => x.PostId).HasMaxLength(64);
+            e.Property(x => x.Note).HasMaxLength(500);
+        });
 
         modelBuilder.Entity<RoofProperty>(e =>
         {

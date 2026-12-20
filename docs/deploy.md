@@ -48,6 +48,7 @@ Service settings are applied through the Railway API or the dashboard. They are 
 - `STRIPE_MANAGED_PAYMENTS=true`: Checkout Sessions make Stripe the merchant of record (Stripe Managed Payments: Stripe collects and remits sales tax, handles fraud, disputes and receipts, for 3.5% on top of processing). Any other value, or unset, sends a plain checkout. Turn it on only once Managed Payments is enabled for the account in the Dashboard (Settings → Managed Payments).
 - `APIFY_PRESPRINKLER_TASK_ID`: the pre-sprinkler task (see "Pre-sprinkler leads (admin only)"). Unset, that ingestion is off.
 - `APIFY_ROOFLEADS_TDI_TASK_ID`, `APIFY_ROOFLEADS_HOUSTON_TASK_ID`, `APIFY_ROOFLEADS_HCAD_TASK_ID`: the roof-leads tasks (see "Roof leads"). Each one unset turns that source off.
+- `APIFY_SOCIALLEADS_ROOFING_TASK_ID`, `APIFY_SOCIALLEADS_FIRE_TASK_ID`: the social-leads tasks (see "Social leads"). Each one unset turns that trade's ingestion off.
 - **Deliberately unset:**
   - `SENTRY_DSN`: Sentry stays off until it is set.
   - `SEED_SAMPLE_DATA`, `SEED_E2E_IDENTITIES`, `SUPERADMIN_FIREBASE_UID`, `E2E_*`: sample data and test identities never belong in production. The seeder ignores the two flags in Production anyway and logs a `WARN` naming them.
@@ -480,6 +481,44 @@ task id in `apify_task_id`.
   and a 4 h timeout (done on 2026-12-19).
 - **Owner opt-out:** staff open the home and use "Owner opt-out". The address key goes into `roof_opt_outs`
   and the home is deleted; later rows for that key are dropped.
+
+## Social leads (public posts)
+
+Public Facebook posts that read as leads, at `/app/social-leads`, in two tabs: Roofing (someone asks for a
+roofer) and Fire (someone asks for a fire-protection contractor, or a business announces an opening or
+construction). Rows come from the owner's `facebook-search-posts-scraper` actor (repo `Facebook Search
+Scraper`, Apify account `scrapelabmax`), which reads only what Facebook shows logged-out visitors. They are
+stored in `social_leads`, `social_lead_signals` and `social_lead_removals`, and never enter a permit table.
+Runs are recorded in `scraper_runs` with `feed = 4` and the task id in `apify_task_id`.
+
+| Trade | Task | Schedule (UTC) | Queries |
+| --- | --- | --- | --- |
+| Roofing | `permittorch-social-roofing` (`U9YhbGwVXWmjdwO0n`) | 11:00 Mondays and Thursdays | 9, posts of the last 6 days |
+| Fire | `permittorch-social-fire` (`lBMgSg2gjn964qmdN`) | 11:30 Mondays | 10, posts of the last 10 days |
+
+- **Variables (api service):** `APIFY_SOCIALLEADS_ROOFING_TASK_ID`, `APIFY_SOCIALLEADS_FIRE_TASK_ID`, with the
+  same `APIFY_TOKEN`. The trade of a run is the trade of its task.
+- **Task input:** `compact: true` (the row shape the API reads), `searchMode: "keyword"`, `sortBy: "recent"`,
+  `sliceBy: "none"`, `includePostDetails: false`. Facebook's logged-out search has no location filter, so every
+  query carries a place name ("roofer katy", "breaking ground detroit").
+- **What is kept:** `SocialPostClassifier` keeps a post only when its own words make it a lead and it (or its
+  group's name) names a place of a configured area. Most of what a search returns is contractors advertising
+  and is refused: of 458 roofing posts read on 2026-12-19, 2 were kept. Expect a handful of roofing posts a
+  week and a few dozen fire posts a month.
+- **Areas:** `SocialLeads:Areas` (defaults in `SocialAreas.Defaults`: Greater Houston and Galveston County for
+  both trades, Metro Detroit for fire). Adding an area is an area entry plus queries in the task input.
+- **People:** a personal profile's name is dropped at the API boundary and never stored; a page's name is
+  kept. The lead links to the post. Posts older than `SocialLeads:RetentionDays` (default 60) are deleted on
+  every ingestion pass.
+- **Take-down:** staff use "Take down" on the row. The post id goes into `social_lead_removals` and the lead
+  is deleted; later runs drop that post.
+- **Score:** `SocialLeadScoringEngine`, weights in `SocialLeadScoring:Weights`. Age is not scored: the list is
+  ordered by post date and limited to a window.
+- **Who sees it:** any signed-in user who accepted the terms. Never a public page.
+- **Cost (measured 2026-12-19):** about $0.025 per query on the owner's own actor, nearly all of it
+  residential proxy traffic, so about $0.15 per roofing run and $0.25 per fire run: about $2.50 a month on
+  this schedule. Each query, and each extra run, adds to that; the account's plan is $29 a month and is
+  shared with the other feeds.
 
 ## Stale-source alert
 

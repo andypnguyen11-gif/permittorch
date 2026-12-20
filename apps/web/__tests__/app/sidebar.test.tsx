@@ -12,7 +12,7 @@ vi.mock("@/components/app/use-api-token", () => ({ useApiToken: () => async () =
 describe("Sidebar", () => {
   it("renders the member nav items", () => {
     render(<Sidebar role="MEMBER" />);
-    for (const label of ["Overview", "Leads", "Early projects", "Roof leads", "Saved", "Alerts", "Markets", "Account"]) {
+    for (const label of ["Overview", "Fire leads", "Early projects", "Roof leads", "Social leads", "Saved", "Alerts", "Markets", "Account"]) {
       expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
     }
     expect(screen.getByRole("link", { name: "Early projects" })).toHaveAttribute("href", "/app/early-projects");
@@ -42,7 +42,7 @@ describe("Sidebar", () => {
 
   it("marks the active route with the orange accent", () => {
     render(<Sidebar role="MEMBER" />);
-    const active = screen.getByRole("link", { name: "Leads" });
+    const active = screen.getByRole("link", { name: "Fire leads" });
     expect(active.className).toContain("text-orange-600");
     expect(screen.getByRole("link", { name: "Saved" }).className).not.toContain("text-orange-600");
   });
@@ -52,7 +52,7 @@ describe("Sidebar extras", () => {
   it("marks the active route with aria-current and calls onNavigate on click", () => {
     const onNavigate = vi.fn();
     render(<Sidebar role="MEMBER" onNavigate={onNavigate} />);
-    expect(screen.getByRole("link", { name: "Leads" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Fire leads" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Saved" })).not.toHaveAttribute("aria-current");
     screen.getByRole("link", { name: "Saved" }).click();
     expect(onNavigate).toHaveBeenCalled();

@@ -9,11 +9,11 @@ import type {
   AccountMe, AdminSource, DigestFrequency, EarlyProject, EarlyProjectsResponse, EmailPreferences, FeedbackInput, LeadDetail, LeadsResponse,
   Market, Paged, PlanTier, PreSprinklerLead, PreSprinklerMarket, Removal, RemovalPreview, RemovalRecord,
   SavedLeadItem, SavedLeadStatus, ScraperRunSummary, LeadOutcomeReport,
-  NewRoof, RoofHome, RoofOutcome, RoofOverview,
+  NewRoof, RoofHome, RoofOutcome, RoofOverview, SocialLeadsResponse,
 } from "@permittorch/types";
 import {
   ApiError, type CreateRemovalInput, type EarlyProjectsQuery, type LeadsExport, type LeadsQuery, type PreSprinklerQuery,
-  type NewRoofsQuery, type RoofHomesQuery,
+  type NewRoofsQuery, type RoofHomesQuery, type SocialLeadsQuery,
 } from "@/lib/api";
 import { mockLeads, mockLeadsResponse, mockLeadDetail } from "./leads";
 import { mockSavedLeads } from "./saved";
@@ -25,6 +25,7 @@ import {
 
 import { mockEarlyProjects, mockEarlyProjectSignals } from "./early-projects";
 import { mockNewRoofs, mockRoofHomeDetail, mockRoofHomes, mockRoofOverview } from "./roof-leads";
+import { mockSocialAreas, mockSocialLeads } from "./social-leads";
 
 // In-memory saved-leads state so optimistic UI flows work in mock dev.
 const savedState: SavedLeadItem[] = [...mockSavedLeads];
@@ -181,7 +182,18 @@ export async function exportRoofCsv(list: "homes" | "new-roofs"): Promise<LeadsE
   return { blob: new Blob([text], { type: "text/csv" }), truncated: false };
 }
 
+export async function getSocialLeads(params: SocialLeadsQuery): Promise<SocialLeadsResponse> {
+  const items = mockSocialLeads.filter((l) => l.trade === params.trade
+    && (!params.area || l.areaSlug === params.area) && (!params.kind || l.kind === params.kind));
+  return {
+    items, total: items.length, page: 1, pageSize: 25,
+    areas: mockSocialAreas[params.trade], lastCheckedAt: "2026-12-19T08:00:00Z",
+  };
+}
+export async function removeSocialLead(id: string): Promise<void> { void id; }
+
 // Internal fixture exports for app tests.
+export { mockSocialAreas, mockSocialLeads } from "./social-leads";
 export { mockEarlyProjects, mockHousingProject } from "./early-projects";
 export { mockNewRoofs, mockRoofHomeDetail, mockRoofHomes, mockRoofOverview } from "./roof-leads";
 export { mockLeads, mockLeadDetails, mockLeadsResponse, mockLeadDetail } from "./leads";

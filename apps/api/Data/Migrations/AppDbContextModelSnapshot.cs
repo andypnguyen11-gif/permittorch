@@ -1538,6 +1538,168 @@ namespace PermitTorch.Api.Data.Migrations
                     b.ToTable("scraper_runs", (string)null);
                 });
 
+            modelBuilder.Entity("PermitTorch.Api.Data.SocialLead", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AreaSlug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("area_slug");
+
+                    b.Property<int>("AuthorKind")
+                        .HasColumnType("integer")
+                        .HasColumnName("author_kind");
+
+                    b.Property<int>("CommentsCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("comments_count");
+
+                    b.Property<DateTime>("FirstSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen_at");
+
+                    b.Property<string>("GroupName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("group_name");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("message");
+
+                    b.Property<string>("PageName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("page_name");
+
+                    b.Property<string>("Place")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("place");
+
+                    b.Property<string>("PostId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("post_id");
+
+                    b.Property<DateTime>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<int>("ReactionsCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("reactions_count");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("integer")
+                        .HasColumnName("score");
+
+                    b.Property<int>("Trade")
+                        .HasColumnType("integer")
+                        .HasColumnName("trade");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("url");
+
+                    b.HasKey("Id")
+                        .HasName("pk_social_leads");
+
+                    b.HasIndex("PostId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_social_leads_post_id");
+
+                    b.HasIndex("Trade", "PublishedAt")
+                        .HasDatabaseName("ix_social_leads_trade_published_at");
+
+                    b.ToTable("social_leads", (string)null);
+                });
+
+            modelBuilder.Entity("PermitTorch.Api.Data.SocialLeadRemoval", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("PostId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("post_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_social_lead_removals");
+
+                    b.HasIndex("PostId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_social_lead_removals_post_id");
+
+                    b.ToTable("social_lead_removals", (string)null);
+                });
+
+            modelBuilder.Entity("PermitTorch.Api.Data.SocialLeadSignal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("SignalType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("signal_type");
+
+                    b.Property<Guid>("SocialLeadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("social_lead_id");
+
+                    b.Property<int>("Weight")
+                        .HasColumnType("integer")
+                        .HasColumnName("weight");
+
+                    b.HasKey("Id")
+                        .HasName("pk_social_lead_signals");
+
+                    b.HasIndex("SocialLeadId")
+                        .HasDatabaseName("ix_social_lead_signals_social_lead_id");
+
+                    b.ToTable("social_lead_signals", (string)null);
+                });
+
             modelBuilder.Entity("PermitTorch.Api.Data.Source", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1966,6 +2128,16 @@ namespace PermitTorch.Api.Data.Migrations
                         .HasConstraintName("fk_scraper_runs_sources_source_id");
                 });
 
+            modelBuilder.Entity("PermitTorch.Api.Data.SocialLeadSignal", b =>
+                {
+                    b.HasOne("PermitTorch.Api.Data.SocialLead", null)
+                        .WithMany("Signals")
+                        .HasForeignKey("SocialLeadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_social_lead_signals_social_leads_social_lead_id");
+                });
+
             modelBuilder.Entity("PermitTorch.Api.Data.Source", b =>
                 {
                     b.HasOne("PermitTorch.Api.Data.Market", "Market")
@@ -2065,6 +2237,11 @@ namespace PermitTorch.Api.Data.Migrations
                 {
                     b.Navigation("Events");
 
+                    b.Navigation("Signals");
+                });
+
+            modelBuilder.Entity("PermitTorch.Api.Data.SocialLead", b =>
+                {
                     b.Navigation("Signals");
                 });
 

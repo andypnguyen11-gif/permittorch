@@ -80,6 +80,17 @@ describe("homepage hero preview", () => {
   });
 });
 
+describe("homepage lists beyond fire permits", () => {
+  it("names roof leads, requests and early projects with the areas each covers, and no data source by name", async () => {
+    const { container } = render(await HomePage());
+    const section = screen.getByRole("heading", { level: 2, name: "More than fire permits" }).closest("section")!;
+    expect(section.textContent).toMatch(/Roof leads.*Houston and Galveston County/);
+    expect(section.textContent).toMatch(/People asking for a contractor.*Greater Houston, Galveston County and Metro Detroit/);
+    expect(section.textContent).toMatch(/Early projects.*Metro Detroit/);
+    expect(container.textContent).not.toMatch(/facebook|scrap/i);
+  });
+});
+
 describe("Breadcrumbs", () => {
   const items = [
     { name: "Home", path: "/" },

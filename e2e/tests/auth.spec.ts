@@ -28,7 +28,7 @@ test.describe("sign-up (creates a real Firebase account)", () => {
     // A new account sees no page of the app before it agrees to the terms.
     await expect(page.getByRole("button", { name: "Account menu" })).toBeHidden();
     await agreeToTerms(page);
-    await expect(page.getByRole("heading", { level: 1, name: "Leads" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Fire leads" })).toBeVisible();
     // A brand-new account has no subscription, so no market data is visible.
     await expect(page.getByText("No leads match these filters")).toBeVisible();
   });

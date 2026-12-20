@@ -10,7 +10,7 @@ import { LeadsPagination, lastPageFor } from "@/components/app/leads/pagination"
 import { FreshnessLine } from "@/components/app/leads/freshness-line";
 import { ExportButton } from "@/components/app/leads/export-button";
 
-export const metadata: Metadata = { title: "Leads" };
+export const metadata: Metadata = { title: "Fire leads" };
 
 export default async function LeadsPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -28,7 +28,7 @@ export default async function LeadsPage({ searchParams }: {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight">Leads</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Fire leads</h1>
           <FreshnessLine freshness={res.freshness} />
         </div>
         <div className="flex items-center gap-4">

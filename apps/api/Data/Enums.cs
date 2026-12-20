@@ -46,7 +46,7 @@ public enum LeadStanding
 // PreSprinkler sources feed the admin-only pre_sprinkler_* tables, and nothing else. EarlyProjects
 // sources feed early_projects: projects found before any fire-protection permit, shown to subscribers
 // in their own list. Stored as an integer: only ever append.
-public enum SourceFeed { Fire, PreSprinkler, EarlyProjects, RoofLeads }
+public enum SourceFeed { Fire, PreSprinkler, EarlyProjects, RoofLeads, SocialLeads }
 
 // What an early project record is: a building permit application the city is still reviewing, or a
 // case on a planning body's agenda, or a project on the state's housing tax credit lists.
@@ -87,3 +87,11 @@ public enum RoofConfidence { High, Medium, Low }
 public enum RoofSource { TdiWindstorm, HoustonSoldPermits, Hcad, HcadPermits }
 // A roofer's own note on a home, for checking the list against what they find at the door.
 public enum RoofOutcomeKind { Knocked, Appointment, Sold, NotInterested, RoofAlreadyNew }
+
+// Social leads: public social posts read for one trade. Stored as integers: only ever append.
+public enum SocialTrade { Roofing, Fire }
+// What the post itself says. Request: its author asks for a contractor of the trade. Opening: a
+// business says it is opening, building or moving into a place. Never what either implies.
+public enum SocialLeadKind { Request, Opening }
+// Who posted: a personal profile (never named here) or a page (a business or organisation).
+public enum SocialAuthorKind { Person, Page }

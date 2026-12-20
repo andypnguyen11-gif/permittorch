@@ -75,7 +75,7 @@ describe("/app layout failure handling", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Agree to the terms to continue" })).toBeInTheDocument();
     expect(screen.queryByText("page content")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Account menu" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Leads" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Fire leads" })).not.toBeInTheDocument();
   });
 
   it("renders the error shell when the API is unreachable", async () => {
