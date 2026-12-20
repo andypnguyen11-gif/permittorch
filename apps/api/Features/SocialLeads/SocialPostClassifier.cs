@@ -17,7 +17,7 @@ public static class SocialPostClassifier
     private static readonly Regex Ask = Words(
         @"looking for|look(?:ing)? to hire|recommend(?:ation|ations|ed|s)?|anyone know|anybody know|does anyone|" +
         @"can anyone|need an?|needs an?|in need of|in search of|iso|seeking|wanted|needed|who do you use|" +
-        @"who does|any suggestions|suggestions for|referrals?");
+        @"who does|any suggestions|suggestions for|referrals?|who (?:is|are) the best|who(?:'|’)s the best|any good");
 
     // The author is selling: a contractor, a lead seller, or a worker offering labour.
     private static readonly Regex Selling = Words(
@@ -28,6 +28,7 @@ public static class SocialPostClassifier
         @"looking for work|available for work|i am an? [a-z ]{0,30}roofer|i(?:'|’)m an? [a-z ]{0,30}roofer|" +
         @"partner with|subcontract(?:or|ors|ing)?|now hiring|we(?:'|’)re hiring|is hiring|leads|se habla|" +
         @"my family owns|i own|owner of|my (?:company|business)|introduce myself|you can trust|homeowners|if you(?:'|’)re a homeowner|" +
+        @"i am working (?:for|with)|i(?:'|’)m working (?:for|with)|i work (?:for|with)|send them my way|top rated|" +
         @"i(?:'|’)m [a-z]+ with|financing available|visit our|our website|www\.[a-z0-9-]+\.[a-z]+");
 
     private static readonly Regex RoofWork = Words(@"roof|roofs|roofer|roofers|roofing|shingles?|re-?roof");

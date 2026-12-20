@@ -7,7 +7,7 @@ namespace PermitTorch.Api.Features.SocialLeads;
 /// <summary>Polls the social-leads tasks (APIFY_SOCIALLEADS_*_TASK_ID) and stores, in social_leads
 /// only, the posts SocialPostClassifier accepts for the task's trade. Each pass takes, per task, the
 /// oldest finished run not yet in scraper_runs. A post is keyed by its post id and updated in place
-/// when a later run sees it again. Posts past the retention window are deleted on every pass.</summary>
+/// when a later run sees it again, and withdrawn when a later run's reading of it is refused. Posts past the retention window are deleted on every pass.</summary>
 public sealed class SocialLeadIngestionJob : BackgroundService
 {
     public const string FailedRunStatus = "FAILED";
@@ -141,7 +141,7 @@ public sealed class SocialLeadIngestionJob : BackgroundService
         var removed = (await db.SocialLeadRemovals.AsNoTracking().Select(r => r.PostId).ToListAsync(ct))
             .ToHashSet(StringComparer.Ordinal);
         var problems = new Dictionary<string, int>(StringComparer.Ordinal);
-        int notLeads = 0, tooOld = 0, takenDown = 0;
+        int notLeads = 0, tooOld = 0, takenDown = 0, withdrawn = 0;
 
         for (var offset = 0; ; offset += PageSize)
         {
@@ -149,6 +149,7 @@ public sealed class SocialLeadIngestionJob : BackgroundService
             if (page.Count == 0) break;
 
             var accepted = new Dictionary<string, (SocialRow Row, SocialClassification Class)>(StringComparer.Ordinal);
+            var refused = new List<string>();
             foreach (var raw in page)
             {
                 if (raw is null) { record.Failures++; continue; }
@@ -162,7 +163,7 @@ public sealed class SocialLeadIngestionJob : BackgroundService
                 if (row.PublishedAt < oldest) { tooOld++; continue; }
                 if (removed.Contains(row.PostId)) { takenDown++; continue; }
                 var classified = SocialPostClassifier.Classify(trade, row.Message, row.GroupName, row.AuthorKind, _areas);
-                if (classified is null) { notLeads++; continue; }
+                if (classified is null) { notLeads++; refused.Add(row.PostId); continue; }
                 accepted[row.PostId] = (row, classified);   // one search can return a post twice
             }
 
@@ -200,6 +201,10 @@ public sealed class SocialLeadIngestionJob : BackgroundService
             }
             await db.SaveChangesAsync(ct);
             db.ChangeTracker.Clear();
+            // A post stored earlier that the rules now refuse (the rules changed, or its author
+            // rewrote it) is no longer a lead.
+            if (refused.Count > 0)
+                withdrawn += await db.SocialLeads.Where(l => l.Trade == trade && refused.Contains(l.PostId)).ExecuteDeleteAsync(ct);
             if (page.Count < PageSize) break;
         }
 
@@ -209,8 +214,8 @@ public sealed class SocialLeadIngestionJob : BackgroundService
         foreach (var (problem, count) in problems)
             _logger.LogWarning("Social run {RunId}: skipped {Count} rows: {Problem}", run.RunId, count, problem);
         _logger.LogInformation(
-            "Ingested social run {RunId} of task {TaskId} ({Trade}): {New} new leads, {Updated} seen again, {NotLeads} posts that are not leads here, {TooOld} too old, {TakenDown} taken down, {Failures} invalid",
-            run.RunId, run.TaskId, trade, record.RecordsImported, record.DuplicatesSkipped, notLeads, tooOld, takenDown, record.Failures);
+            "Ingested social run {RunId} of task {TaskId} ({Trade}): {New} new leads, {Updated} seen again, {NotLeads} posts that are not leads here, {TooOld} too old, {TakenDown} taken down, {Withdrawn} stored leads withdrawn, {Failures} invalid",
+            run.RunId, run.TaskId, trade, record.RecordsImported, record.DuplicatesSkipped, notLeads, tooOld, takenDown, withdrawn, record.Failures);
         return record;
     }
 }
