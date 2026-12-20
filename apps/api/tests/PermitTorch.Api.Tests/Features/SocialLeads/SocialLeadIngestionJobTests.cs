@@ -125,6 +125,23 @@ public class SocialLeadIngestionJobTests(PostgresFixture fixture)
     }
 
     [Fact]
+    public async Task A_stored_lead_a_later_run_refuses_is_withdrawn()
+    {
+        var id = PostId();
+        var fake = new FakeSocialLeadSource();
+        fake.Add("roof-task", Post(RoofRequest, postId: id));
+        await IngestAsync(fake);
+        fake.Done("roof-task");
+        Assert.NotNull(await LeadAsync(id));
+
+        // The author rewrote the post into an advertisement.
+        fake.Add("roof-task", Post(RoofAd, postId: id));
+        await IngestAsync(fake);
+
+        Assert.Null(await LeadAsync(id));
+    }
+
+    [Fact]
     public async Task Invalid_rows_old_posts_and_posts_taken_down_are_not_stored()
     {
         var invalid = Post(RoofRequest) with { Url = "https://example.com/x" };

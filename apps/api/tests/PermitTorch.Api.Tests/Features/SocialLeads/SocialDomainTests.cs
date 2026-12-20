@@ -18,6 +18,7 @@ public class SocialPostClassifierTests
     [InlineData("Does anyone know a roofer who will do a small repair? League City", "galveston-county-tx", "League City")]
     [InlineData("Need a new roof in Texas City, any recommendations?", "galveston-county-tx", "Texas City")]
     [InlineData("Looking for a licensed and insured roofer near Spring, TX", "greater-houston-tx", "Spring")]
+    [InlineData("Who is the best roofer in Galveston County?", "galveston-county-tx", "Galveston")]
     public void A_person_asking_for_a_roofer_in_a_served_place_is_a_request(string message, string area, string place)
     {
         var result = Classify(SocialTrade.Roofing, message);
@@ -32,6 +33,7 @@ public class SocialPostClassifierTests
     [InlineData("Anyone know a good plumber in Houston?")]                                   // another trade
     [InlineData("Our roofing crew finished another roof in Katy today")]                     // no request
     [InlineData("I live in Katy and my family owns a roofing company. Here is a roofer you can trust if you need a roof")]
+    [InlineData("I am working for one of the top rated roofers in Houston now, so if you know anyone in need of help with their roof send them my way")]
     [InlineData("Hail hit Houston. Homeowners, need a roofer? Do not sign with the first one knocking")]
     public void Advertising_lead_selling_and_other_trades_are_not_roofing_leads(string message) =>
         Assert.Null(Classify(SocialTrade.Roofing, message));
