@@ -13,7 +13,7 @@ public class SocialLeadsEndpointTests(ApiFactory factory) : IAsyncLifetime
 {
     private const string Base = "/api/social-leads";
     private HttpClient _staff = null!, _member = null!;
-    private SocialLead _fresh = null!, _best = null!, _galveston = null!, _stale = null!, _foreign = null!, _opening = null!;
+    private SocialLead _fresh = null!, _best = null!, _galveston = null!, _stale = null!, _foreign = null!, _opening = null!, _neighbor = null!;
     private string _token = null!;   // a word only this run's posts hold: the database is shared
 
     public async Task InitializeAsync()
@@ -28,11 +28,14 @@ public class SocialLeadsEndpointTests(ApiFactory factory) : IAsyncLifetime
         _opening = Lead(SocialTrade.Fire, SocialLeadKind.Opening, $"New restaurant opening soon in Detroit {_token}", "metro-detroit-mi", "Detroit", 60,
             now.AddDays(-2), SocialAuthorKind.Page, "Corktown Grill");
 
+        _neighbor = Lead(SocialTrade.Roofing, SocialLeadKind.Request, $"I have a roof leak. Who knows a roofer? {_token}", "galveston-county-tx", "League City", 70,
+            now.AddDays(-2), source: SocialSource.Nextdoor);
+
         var staffSub = $"staff_{Guid.NewGuid():N}";
         var (staffOrg, staff, staffPref) = TestSeed.User(staffSub, $"{staffSub}@example.com", UserRole.SuperAdmin);
         var memberSub = $"member_{Guid.NewGuid():N}";
         var (memberOrg, member, memberPref) = TestSeed.User(memberSub, $"{memberSub}@example.com");
-        await factory.SeedAsync(db => db.AddRange(_fresh, _best, _galveston, _stale, _foreign, _opening,
+        await factory.SeedAsync(db => db.AddRange(_fresh, _best, _galveston, _stale, _foreign, _opening, _neighbor,
             staffOrg, staff, staffPref, memberOrg, member, memberPref));
         _staff = factory.CreateClientFor(staffSub, staff.Email);
         _member = factory.CreateClientFor(memberSub, member.Email);
@@ -55,7 +58,7 @@ public class SocialLeadsEndpointTests(ApiFactory factory) : IAsyncLifetime
     {
         var body = await GetAsync("?trade=ROOFING");
 
-        Assert.Equal([_fresh.Id, _galveston.Id, _best.Id], Ids(body));   // no stale post, no unserved area, no fire lead
+        Assert.Equal([_fresh.Id, _neighbor.Id, _galveston.Id, _best.Id], Ids(body));   // no stale post, no unserved area, no fire lead
         var first = body.GetProperty("items")[0];
         Assert.Equal("Asks for a roofer", first.GetProperty("kindLabel").GetString());
         Assert.Equal("A personal profile", first.GetProperty("authorLabel").GetString());
@@ -70,12 +73,35 @@ public class SocialLeadsEndpointTests(ApiFactory factory) : IAsyncLifetime
     [Fact]
     public async Task Filters_and_sorting_narrow_the_list()
     {
-        Assert.Equal([_best.Id, _galveston.Id, _fresh.Id], Ids(await GetAsync("?trade=ROOFING&sort=SCORE")));
-        Assert.Equal([_galveston.Id], Ids(await GetAsync("?trade=ROOFING&area=galveston-county-tx")));
-        Assert.Equal([_fresh.Id, _galveston.Id], Ids(await GetAsync("?trade=ROOFING&days=4")));
-        Assert.Equal([_fresh.Id, _galveston.Id, _best.Id, _stale.Id], Ids(await GetAsync("?trade=ROOFING&days=60")));
+        Assert.Equal([_best.Id, _neighbor.Id, _galveston.Id, _fresh.Id], Ids(await GetAsync("?trade=ROOFING&sort=SCORE")));
+        Assert.Equal([_neighbor.Id, _galveston.Id], Ids(await GetAsync("?trade=ROOFING&area=galveston-county-tx")));
+        Assert.Equal([_fresh.Id, _neighbor.Id, _galveston.Id], Ids(await GetAsync("?trade=ROOFING&days=4")));
+        Assert.Equal([_fresh.Id, _neighbor.Id, _galveston.Id, _best.Id, _stale.Id], Ids(await GetAsync("?trade=ROOFING&days=60")));
         Assert.Empty(Ids(await GetAsync("?trade=ROOFING&kind=OPENING")));
         Assert.Empty(Ids(await GetAsync("?trade=ROOFING&area=nowhere-xx")));
+    }
+
+    [Fact]
+    public async Task A_nextdoor_lead_says_where_it_is_from_and_the_source_filter_narrows_the_list()
+    {
+        var body = await GetAsync("?trade=ROOFING&source=NEXTDOOR");
+
+        Assert.Equal([_neighbor.Id], Ids(body));
+        var item = body.GetProperty("items")[0];
+        Assert.Equal(("NEXTDOOR", "Nextdoor", "A neighbor"), (item.GetProperty("source").GetString(),
+            item.GetProperty("sourceLabel").GetString(), item.GetProperty("authorLabel").GetString()));
+        Assert.StartsWith("https://nextdoor.com/", item.GetProperty("url").GetString());
+        Assert.False(item.TryGetProperty("postId", out _));
+        Assert.Equal([_fresh.Id, _galveston.Id, _best.Id], Ids(await GetAsync("?trade=ROOFING&source=FACEBOOK")));
+
+        // Each menu counts every choice: sources inside the chosen area, areas inside the chosen source.
+        var inGalveston = await GetAsync("?trade=ROOFING&area=galveston-county-tx&source=NEXTDOOR");
+        var sources = inGalveston.GetProperty("sources").EnumerateArray()
+            .ToDictionary(s => s.GetProperty("source").GetString()!, s => s.GetProperty("leads").GetInt32());
+        Assert.Equal((1, 1), (sources["FACEBOOK"], sources["NEXTDOOR"]));
+        var areas = inGalveston.GetProperty("areas").EnumerateArray()
+            .ToDictionary(a => a.GetProperty("slug").GetString()!, a => a.GetProperty("leads").GetInt32());
+        Assert.Equal((0, 1), (areas["greater-houston-tx"], areas["galveston-county-tx"]));
     }
 
     [Fact]
@@ -96,6 +122,7 @@ public class SocialLeadsEndpointTests(ApiFactory factory) : IAsyncLifetime
     [InlineData("")]
     [InlineData("?trade=PLUMBING")]
     [InlineData("?trade=ROOFING&kind=AD")]
+    [InlineData("?trade=ROOFING&source=TWITTER")]
     [InlineData("?trade=ROOFING&days=0")]
     [InlineData("?trade=ROOFING&sort=RANDOM")]
     [InlineData("?trade=ROOFING&pageSize=101")]

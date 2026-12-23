@@ -25,7 +25,7 @@ import {
 
 import { mockEarlyProjects, mockEarlyProjectSignals } from "./early-projects";
 import { mockNewRoofs, mockRoofHomeDetail, mockRoofHomes, mockRoofOverview } from "./roof-leads";
-import { mockSocialAreas, mockSocialLeads } from "./social-leads";
+import { mockSocialAreas, mockSocialLeads, mockSocialSources } from "./social-leads";
 
 // In-memory saved-leads state so optimistic UI flows work in mock dev.
 const savedState: SavedLeadItem[] = [...mockSavedLeads];
@@ -184,16 +184,18 @@ export async function exportRoofCsv(list: "homes" | "new-roofs"): Promise<LeadsE
 
 export async function getSocialLeads(params: SocialLeadsQuery): Promise<SocialLeadsResponse> {
   const items = mockSocialLeads.filter((l) => l.trade === params.trade
-    && (!params.area || l.areaSlug === params.area) && (!params.kind || l.kind === params.kind));
+    && (!params.area || l.areaSlug === params.area) && (!params.kind || l.kind === params.kind)
+    && (!params.source || l.source === params.source)
+    && (!params.q || l.message.toLowerCase().includes(params.q.toLowerCase())));
   return {
     items, total: items.length, page: 1, pageSize: 25,
-    areas: mockSocialAreas[params.trade], lastCheckedAt: "2026-12-19T08:00:00Z",
+    areas: mockSocialAreas[params.trade], sources: mockSocialSources[params.trade], lastCheckedAt: "2026-12-19T08:00:00Z",
   };
 }
 export async function removeSocialLead(id: string): Promise<void> { void id; }
 
 // Internal fixture exports for app tests.
-export { mockSocialAreas, mockSocialLeads } from "./social-leads";
+export { mockSocialAreas, mockSocialLeads, mockSocialSources } from "./social-leads";
 export { mockEarlyProjects, mockHousingProject } from "./early-projects";
 export { mockNewRoofs, mockRoofHomeDetail, mockRoofHomes, mockRoofOverview } from "./roof-leads";
 export { mockLeads, mockLeadDetails, mockLeadsResponse, mockLeadDetail } from "./leads";

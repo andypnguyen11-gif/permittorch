@@ -8,13 +8,13 @@ namespace PermitTorch.Api.Features.SocialLeads;
 public enum SocialSort { Newest, Score }
 
 /// <summary>Validated filters for the social leads list. All user input is whitelisted here.</summary>
-public sealed record SocialLeadFilters(SocialTrade Trade, string? Area, SocialLeadKind? Kind, int Days, string? Q,
+public sealed record SocialLeadFilters(SocialTrade Trade, string? Area, SocialLeadKind? Kind, SocialSource? Source, int Days, string? Q,
     SocialSort Sort, int Page, int PageSize)
 {
     public const int MaxPageSize = 100;
     public const int DefaultDays = 30;
 
-    public static bool TryParse(string? trade, string? area, string? kind, int? days, string? q, string? sort,
+    public static bool TryParse(string? trade, string? area, string? kind, string? source, int? days, string? q, string? sort,
         int? page, int? pageSize, out SocialLeadFilters filters, out string error)
     {
         filters = null!;
@@ -29,6 +29,12 @@ public sealed record SocialLeadFilters(SocialTrade Trade, string? Area, SocialLe
             if (!Wire.TryParse<SocialLeadKind>(kind.Trim(), out var parsed)) { error = "kind must be REQUEST or OPENING"; return false; }
             k = parsed;
         }
+        SocialSource? src = null;
+        if (!string.IsNullOrWhiteSpace(source))
+        {
+            if (!Wire.TryParse<SocialSource>(source.Trim(), out var parsed)) { error = "source must be FACEBOOK or NEXTDOOR"; return false; }
+            src = parsed;
+        }
         var d = days ?? DefaultDays;
         if (d is < 1 or > 365) { error = "days must be between 1 and 365"; return false; }
         var text = string.IsNullOrWhiteSpace(q) ? null : Regex.Replace(q.Trim(), @"\s+", " ");
@@ -39,7 +45,7 @@ public sealed record SocialLeadFilters(SocialTrade Trade, string? Area, SocialLe
         var size = pageSize ?? 25;
         if (p is < 1 or > LeadFilters.MaxPage) { error = $"page must be between 1 and {LeadFilters.MaxPage}"; return false; }
         if (size is < 1 or > MaxPageSize) { error = $"pageSize must be between 1 and {MaxPageSize}"; return false; }
-        filters = new SocialLeadFilters(t, slug, k, d, text, s, p, size);
+        filters = new SocialLeadFilters(t, slug, k, src, d, text, s, p, size);
         return true;
     }
 

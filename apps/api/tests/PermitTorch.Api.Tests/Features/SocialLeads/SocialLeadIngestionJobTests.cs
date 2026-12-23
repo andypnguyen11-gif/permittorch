@@ -103,6 +103,69 @@ public class SocialLeadIngestionJobTests(PostgresFixture fixture)
         Assert.Equal("Crafthouse Katy", fireLead.PageName);
     }
 
+    private static readonly Dictionary<string, string?> WithNextdoor = new()
+    {
+        [SocialLeadTasks.RoofingSetting] = "roof-task", [SocialLeadTasks.NextdoorRoofingSetting] = "nextdoor-task",
+    };
+
+    [Fact]
+    public async Task A_nextdoor_task_stores_its_leads_as_nextdoor_posts_in_the_area_of_their_place_label()
+    {
+        var request = NextdoorPost("I got a leaky roof. Who knows someone that repairs this type of stuff?", "League City, TX");
+        var praise = NextdoorPost("I highly recommend Invented Roofing, great job on our roof", "Katy, TX");
+        var elsewhere = NextdoorPost("Looking for a roofer, any recommendations?", "Denton, TX");
+        var fake = new FakeSocialLeadSource();
+        fake.Add("nextdoor-task", request, praise, elsewhere);
+
+        var run = Assert.Single(await IngestAsync(fake, WithNextdoor));
+
+        Assert.Equal((1, 0), (run.RecordsImported, run.Failures));
+        var lead = (await LeadAsync($"nd:{request.PostId}"))!;
+        Assert.Equal((SocialSource.Nextdoor, SocialTrade.Roofing, SocialLeadKind.Request), (lead.Source, lead.Trade, lead.Kind));
+        Assert.Equal(("galveston-county-tx", "League City"), (lead.AreaSlug, lead.Place));
+        Assert.StartsWith("https://nextdoor.com/", lead.Url);
+        Assert.Null(lead.PageName);
+        Assert.Equal(lead.Score, lead.Signals.Sum(s => s.Weight));
+        Assert.Null(await LeadAsync($"nd:{praise.PostId}"));
+        Assert.Null(await LeadAsync($"nd:{elsewhere.PostId}"));
+    }
+
+    [Fact]
+    public async Task A_facebook_post_and_a_nextdoor_post_with_the_same_number_are_two_leads()
+    {
+        var number = PostId();
+        var fake = new FakeSocialLeadSource();
+        fake.Add("roof-task", Post(RoofRequest, postId: number));
+        fake.Add("nextdoor-task", NextdoorPost("Need a roofer for a leak", "Houston, TX", postId: number));
+
+        await IngestAsync(fake, WithNextdoor);
+
+        Assert.Equal(SocialSource.Facebook, (await LeadAsync(number))!.Source);
+        Assert.Equal(SocialSource.Nextdoor, (await LeadAsync($"nd:{number}"))!.Source);
+
+        // A later Nextdoor run that refuses its post withdraws that one only.
+        fake.Done("roof-task");
+        fake.Done("nextdoor-task");
+        fake.Add("nextdoor-task", NextdoorPost("Found a roofer, thanks everyone. I highly recommend them", "Houston, TX", postId: number));
+        await IngestAsync(fake, WithNextdoor);
+        Assert.NotNull(await LeadAsync(number));
+        Assert.Null(await LeadAsync($"nd:{number}"));
+    }
+
+    [Fact]
+    public async Task A_row_from_the_wrong_network_is_counted_invalid_and_not_stored()
+    {
+        var facebookRow = Post(RoofRequest);
+        var fake = new FakeSocialLeadSource();
+        fake.Add("nextdoor-task", facebookRow);
+
+        var run = Assert.Single(await IngestAsync(fake, WithNextdoor));
+
+        Assert.Equal((0, 1), (run.RecordsImported, run.Failures));
+        Assert.Null(await LeadAsync(facebookRow.PostId!));
+        Assert.Null(await LeadAsync($"nd:{facebookRow.PostId}"));
+    }
+
     [Fact]
     public async Task A_post_seen_again_is_updated_in_place_never_duplicated()
     {

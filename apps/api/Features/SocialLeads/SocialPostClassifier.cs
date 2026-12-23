@@ -17,7 +17,17 @@ public static class SocialPostClassifier
     private static readonly Regex Ask = Words(
         @"looking for|look(?:ing)? to hire|recommend(?:ation|ations|ed|s)?|anyone know|anybody know|does anyone|" +
         @"can anyone|need an?|needs an?|in need of|in search of|iso|seeking|wanted|needed|who do you use|" +
-        @"who does|any suggestions|suggestions for|referrals?|who (?:is|are) the best|who(?:'|’)s the best|any good");
+        @"who does|any suggestions|suggestions for|referrals?|who (?:is|are) the best|who(?:'|’)s the best|any good|" +
+        @"who knows|know of|can someone|has anyone|anyone (?:have|has|used|use)|need|needs|needing|references?|" +
+        @"any [a-z ]{0,30}available|looking to (?:get|replace|repair|fix|hire)|" +
+        @"(?:get|getting|want|wanting) (?:an? |some |a few |three |3 )?(?:quotes?|estimates?|bids?)");
+
+    // The author is praising a contractor they used, not asking for one.
+    private static readonly Regex Praise = Words(
+        @"i (?:highly |would |can |definitely |strongly |do )*recommend|highly recommend|definitely recommend|would recommend|" +
+        @"did (?:a|an|such a|such an) (?:great|amazing|awesome|excellent|fantastic|good|wonderful|outstanding) job|" +
+        @"great (?:experience|job|people|work|company|service)|shout ?out|very (?:pleased|happy|satisfied) with|" +
+        @"thank you to|thanks to|5 stars?|five stars?");
 
     // The author is selling: a contractor, a lead seller, or a worker offering labour.
     private static readonly Regex Selling = Words(
@@ -57,19 +67,25 @@ public static class SocialPostClassifier
         @"grand opening|ribbon cutting|now open|officially open(?:ed)?|opened its doors|is open|" +
         @"market report|looking back|lowest level");
 
+    /// <param name="placeLabel">The location label the network prints beside the post ("Katy, TX"),
+    /// when it prints one. It says where the author is, so it alone decides the area; without it the
+    /// post's words, then its group's name, must name a served place.</param>
     public static SocialClassification? Classify(SocialTrade trade, string message, string? groupName,
-        SocialAuthorKind author, IReadOnlyList<SocialArea> areas)
+        SocialAuthorKind author, IReadOnlyList<SocialArea> areas, string? placeLabel = null)
     {
         var text = Normalize(message);
         if (text.Length == 0) return null;
         var kind = trade == SocialTrade.Roofing ? RoofingKind(text, author) : FireKind(text, author);
         if (kind is null) return null;
-        var where = FindArea(trade, text, areas) ?? (groupName is null ? null : FindArea(trade, Normalize(groupName), areas));
+        var where = placeLabel is not null
+            ? FindArea(trade, Normalize(placeLabel), areas)
+            : FindArea(trade, text, areas) ?? (groupName is null ? null : FindArea(trade, Normalize(groupName), areas));
         return where is null ? null : new SocialClassification(kind.Value, where.Value.Slug, where.Value.Place);
     }
 
     public static bool IsRequest(string text, Regex work, SocialAuthorKind author) =>
-        author == SocialAuthorKind.Person && work.IsMatch(text) && Ask.IsMatch(text) && !Selling.IsMatch(text);
+        author == SocialAuthorKind.Person && work.IsMatch(text) && Ask.IsMatch(text) && !Selling.IsMatch(text)
+        && !Praise.IsMatch(text);
 
     private static SocialLeadKind? RoofingKind(string text, SocialAuthorKind author) =>
         IsRequest(text, RoofWork, author) ? SocialLeadKind.Request : null;
@@ -140,10 +156,14 @@ public static class SocialPostClassifier
 
     // Scoring reads the same text, so its patterns live here with the others.
     public static readonly Regex UrgentWords = Words(
-        @"asap|urgent|urgently|emergency|leak|leaks|leaking|leaked|today|tomorrow|right away|immediately");
+        @"asap|urgent|urgently|emergency|leak|leaks|leaking|leaked|leaky|today|tomorrow|right away|immediately|" +
+        @"tarp|tarped|tarping|dripping|water (?:stain|stains|spot|spots|damage)|ceiling (?:stain|stains|leak)");
     public static readonly Regex ReplacementWords = Words(
         @"new roof|replace|replaced|replacement|tear-?off|whole roof|full roof|entire roof|re-?roof");
-    public static readonly Regex InsuranceWords = Words(@"insurance|claim|claims|adjuster|hail|storm damage");
+    public static readonly Regex InsuranceWords = Words(
+        @"insurance|claim|claims|adjuster|hail|hailstorm|storm damage|wind damage|storm|storms|hurricane|tornado|" +
+        @"missing shingles?|blown off|tree fell|fallen tree");
+    public static readonly Regex QuoteWords = Words(@"quote|quotes|estimate|estimates|bid|bids|cost|pricing|how much");
     public static readonly Regex CommercialWords = Words(
         @"commercial|business|building|apartments?|warehouse|restaurant|office|church|flat roof|tpo|property manager");
     public static readonly Regex ConstructionWords = Words(

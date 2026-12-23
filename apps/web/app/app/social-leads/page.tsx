@@ -4,7 +4,7 @@ import { getAccountMe, getSocialLeads } from "@/lib/api";
 import { getApiToken } from "@/components/app/get-token";
 import { handleApiError } from "@/components/app/api-errors";
 import {
-  DAY_WINDOWS, KINDS, TRADES, buildSocialSearch, readSocialQuery, type SearchParams,
+  DAY_WINDOWS, KINDS, QUICK_WORDS, SOURCES, TRADES, buildSocialSearch, readSocialQuery, type SearchParams,
 } from "@/components/app/social-leads/query";
 import { SocialLeadList } from "@/components/app/social-leads/social-lead-list";
 import { formatRelative } from "@/components/app/format";
@@ -13,11 +13,14 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Social leads" };
 
-const field = "h-9 rounded-lg border border-border bg-white px-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+// 16px text on a phone, so a tap on a field never zooms the page.
+const field = "h-10 w-full rounded-lg border border-border bg-white px-2 text-base outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-9 sm:w-auto sm:text-sm";
+const label = "flex min-w-0 flex-col gap-1 text-xs font-medium text-stone-600";
+const chip = "inline-flex h-8 items-center rounded-full border px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 const pager = "inline-flex h-8 items-center rounded-lg border border-border bg-white px-3 text-sm text-stone-600 outline-none hover:border-orange-300 hover:text-orange-600 focus-visible:ring-3 focus-visible:ring-ring/50";
 
 const INTRO = {
-  ROOFING: "Public Facebook posts where someone asks for a roofer and names a place in these areas. Contractor advertising is left out.",
+  ROOFING: "Public Facebook and Nextdoor posts where someone asks for a roofer in these areas. Contractor advertising is left out.",
   FIRE: "Public Facebook posts where someone asks for a fire-protection contractor, or a business announces an opening or construction, in these areas. Contractor advertising is left out.",
 };
 
@@ -57,38 +60,66 @@ export default async function SocialLeadsPage({ searchParams }: { searchParams: 
         ))}
       </nav>
 
-      <form method="get" aria-label="Filter social leads" className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-white p-3">
+      <form method="get" aria-label="Filter social leads"
+        className="grid grid-cols-2 gap-3 rounded-xl border border-border bg-white p-3 sm:flex sm:flex-wrap sm:items-end">
         {query.trade === "FIRE" && <input type="hidden" name="tab" value="fire" />}
-        <label className="flex flex-col gap-1 text-xs font-medium text-stone-600">Area
+        <label className={label}>Area
           <select name="area" defaultValue={query.area ?? ""} className={field}>
             <option value="">Every area</option>
             {res.areas.map((a) => <option key={a.slug} value={a.slug}>{a.name} ({a.leads})</option>)}
           </select>
         </label>
+        {res.sources.length > 1 && (
+          <label className={label}>Source
+            <select name="source" defaultValue={SOURCES.find((s) => s.value === query.source)?.param ?? ""} className={field}>
+              <option value="">Every source</option>
+              {res.sources.map((s) => (
+                <option key={s.source} value={SOURCES.find((x) => x.value === s.source)?.param}>{s.label} ({s.leads})</option>
+              ))}
+            </select>
+          </label>
+        )}
         {query.trade === "FIRE" && (
-          <label className="flex flex-col gap-1 text-xs font-medium text-stone-600">Kind
+          <label className={label}>Kind
             <select name="kind" defaultValue={query.kind ?? ""} className={field}>
               <option value="">Every kind</option>
               {KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
             </select>
           </label>
         )}
-        <label className="flex flex-col gap-1 text-xs font-medium text-stone-600">Posted in the last
+        <label className={label}>Posted in the last
           <select name="days" defaultValue={String(query.days ?? 30)} className={field}>
             {DAY_WINDOWS.map((d) => <option key={d} value={d}>{d} days</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-stone-600">Order
+        <label className={label}>Order
           <select name="sort" defaultValue={query.sort === "SCORE" ? "score" : ""} className={field}>
             <option value="">Newest first</option>
             <option value="score">Best score first</option>
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-stone-600">Words in the post
-          <input type="search" name="q" defaultValue={query.q ?? ""} maxLength={200} placeholder="e.g. leak" className={`${field} w-48`} />
+        <label className={cn(label, "col-span-2")}>Words in the post
+          <input type="search" name="q" defaultValue={query.q ?? ""} maxLength={200} placeholder="e.g. leak" className={cn(field, "sm:w-48")} />
         </label>
-        <Button type="submit" className="h-9 px-4">Apply</Button>
+        <Button type="submit" className="col-span-2 h-10 px-4 sm:h-9">Apply</Button>
       </form>
+
+      {query.trade === "ROOFING" && (
+        <nav aria-label="Common words" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+          {QUICK_WORDS.map((w) => {
+            const on = query.q?.toLowerCase() === w.q;
+            return (
+              <Link key={w.q} aria-current={on ? "true" : undefined}
+                href={`/app/social-leads${buildSocialSearch({ ...query, q: on ? undefined : w.q, page: undefined })}`}
+                className={cn(chip, "shrink-0", on
+                  ? "border-orange-500 bg-orange-500 text-white"
+                  : "border-border bg-white text-stone-600 hover:border-orange-300 hover:text-orange-600")}>
+                {w.label}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
 
       <SocialLeadList leads={res.items} staff={me?.role === "SUPER_ADMIN"} />
 
@@ -102,7 +133,8 @@ export default async function SocialLeadsPage({ searchParams }: { searchParams: 
         </nav>
       )}
       <p className="text-xs text-stone-400">
-        Each row is a public post as its author wrote it; we do not name personal profiles. Open the post to reply there.
+        Each row is a public post as its author wrote it; we do not name personal profiles. Open the post to reply there
+        (a Nextdoor post opens once you are signed in to Nextdoor).
         A post says what someone wrote, not that a job exists. Posts are removed after 60 days.
       </p>
     </div>

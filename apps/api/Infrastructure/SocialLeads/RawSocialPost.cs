@@ -17,6 +17,9 @@ public sealed record RawSocialPost
     [JsonPropertyName("group")] public JsonElement? Group { get; init; }
     [JsonPropertyName("comments_count")] public int? CommentsCount { get; init; }
     [JsonPropertyName("reactions_count")] public int? ReactionsCount { get; init; }
+    // The Nextdoor actor only: the network it read, and the location label printed beside the post.
+    [JsonPropertyName("source")] public string? Source { get; init; }
+    [JsonPropertyName("place")] public string? Place { get; init; }
 }
 
 public sealed record RawSocialAuthor

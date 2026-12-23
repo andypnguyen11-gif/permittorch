@@ -34,20 +34,28 @@ public static class SocialLeadsEndpoints
     }
 
     private static async Task<IResult> List(AppDbContext db, IConfiguration configuration, string? trade, string? area,
-        string? kind, int? days, string? q, string? sort, int? page, int? pageSize, CancellationToken ct)
+        string? kind, string? source, int? days, string? q, string? sort, int? page, int? pageSize, CancellationToken ct)
     {
-        if (!SocialLeadFilters.TryParse(trade, area, kind, days, q, sort, page, pageSize, out var f, out var error))
+        if (!SocialLeadFilters.TryParse(trade, area, kind, source, days, q, sort, page, pageSize, out var f, out var error))
             return ApiErrors.BadRequest(error);
         var areas = SocialAreas.From(configuration);
         var scoped = Apply(db.SocialLeads, f, areas, DateTime.UtcNow);
 
-        // Counted before the area filter, so the area menu always shows every area's count.
-        var counts = await scoped.GroupBy(l => l.AreaSlug).Select(g => new { Slug = g.Key, Leads = g.Count() })
+        // Each menu is counted without its own filter, so it always shows every choice's count.
+        var bySource = f.Source is { } only ? scoped.Where(l => l.Source == only) : scoped;
+        var counts = await bySource.GroupBy(l => l.AreaSlug).Select(g => new { Slug = g.Key, Leads = g.Count() })
             .ToDictionaryAsync(g => g.Slug, g => g.Leads, ct);
         var areaDtos = areas.Where(a => a.Trades.Contains(f.Trade))
             .Select(a => new SocialAreaDto(a.Slug, a.Name, counts.GetValueOrDefault(a.Slug))).ToList();
+        var byArea = f.Area is { } inArea ? scoped.Where(l => l.AreaSlug == inArea) : scoped;
+        var sourceCounts = await byArea.GroupBy(l => l.Source).Select(g => new { Source = g.Key, Leads = g.Count() })
+            .ToDictionaryAsync(g => g.Source, g => g.Leads, ct);
+        // Only the networks this trade is read on, or already has posts from, are offered.
+        var read = SocialLeadTasks.From(configuration).Where(t => t.Trade == f.Trade).Select(t => t.Source)
+            .Concat(sourceCounts.Keys).Distinct().OrderBy(s => s).ToList();
+        var sourceDtos = read.Select(s => new SocialSourceDto(s, SocialLabels.Source(s), sourceCounts.GetValueOrDefault(s))).ToList();
 
-        var query = f.Area is { } slug ? scoped.Where(l => l.AreaSlug == slug) : scoped;
+        var query = f.Area is { } slug ? bySource.Where(l => l.AreaSlug == slug) : bySource;
         var total = await query.CountAsync(ct);
         var ordered = f.Sort == SocialSort.Score
             ? query.OrderByDescending(l => l.Score).ThenByDescending(l => l.PublishedAt).ThenBy(l => l.Id)
@@ -60,7 +68,7 @@ public static class SocialLeadsEndpoints
             .Where(r => r.Feed == SourceFeed.SocialLeads && r.Status != SocialLeadIngestionJob.FailedRunStatus
                 && r.ApifyTaskId != null && tasks.Contains(r.ApifyTaskId))
             .MaxAsync(r => (DateTime?)(r.FinishedAt ?? r.StartedAt), ct);
-        return Results.Ok(new SocialLeadsResponse(leads.Select(ToDto).ToList(), total, f.Page, f.PageSize, areaDtos, lastChecked));
+        return Results.Ok(new SocialLeadsResponse(leads.Select(ToDto).ToList(), total, f.Page, f.PageSize, areaDtos, sourceDtos, lastChecked));
     }
 
     /// <summary>Staff only: someone asked for their post to be taken down. The post id is kept, so a
@@ -83,7 +91,7 @@ public static class SocialLeadsEndpoints
     }
 
     public static SocialLeadDto ToDto(SocialLead l) => new(
-        l.Id, l.Trade, l.Kind, SocialLabels.Kind(l.Trade, l.Kind), l.Url, l.Message, l.PublishedAt, l.AuthorKind,
+        l.Id, l.Trade, l.Kind, SocialLabels.Kind(l.Trade, l.Kind), l.Source, SocialLabels.Source(l.Source), SocialLabels.Tags(l), l.Url, l.Message, l.PublishedAt, l.AuthorKind,
         SocialLabels.Author(l), l.GroupName, l.AreaSlug, l.Place, l.CommentsCount, l.Score, l.FirstSeenAt,
         l.Signals.OrderByDescending(s => s.Weight).ThenBy(s => s.SignalType, StringComparer.Ordinal)
             .Select(s => new SocialSignalDto(s.SignalType, s.Description, s.Weight)).ToList());

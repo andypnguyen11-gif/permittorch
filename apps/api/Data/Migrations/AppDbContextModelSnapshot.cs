@@ -1611,6 +1611,10 @@ namespace PermitTorch.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("score");
 
+                    b.Property<int>("Source")
+                        .HasColumnType("integer")
+                        .HasColumnName("source");
+
                     b.Property<int>("Trade")
                         .HasColumnType("integer")
                         .HasColumnName("trade");

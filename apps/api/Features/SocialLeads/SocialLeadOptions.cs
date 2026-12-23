@@ -22,12 +22,16 @@ public static class SocialAreas
         {
             Slug = "greater-houston-tx", Name = "Greater Houston", Trades = [SocialTrade.Roofing, SocialTrade.Fire],
             Places = ["Houston", "Katy", "Cypress TX", "Pearland", "Sugar Land", "Tomball", "Baytown", "The Woodlands",
-                "Conroe", "Missouri City", "Pasadena TX", "Humble TX", "Spring TX", "Harris County", "Fort Bend"],
+                "Conroe", "Missouri City", "Pasadena TX", "Humble TX", "Spring TX", "Harris County", "Fort Bend",
+                "Richmond TX", "Rosenberg", "Fulshear", "Stafford TX", "Bellaire TX", "Kingwood", "Atascocita", "Crosby TX",
+                "Channelview", "Deer Park TX", "La Porte TX", "Webster TX", "Seabrook TX", "Alvin TX", "Manvel", "Rosharon",
+                "Magnolia TX", "Porter TX", "New Caney"],
         },
         new()
         {
             Slug = "galveston-county-tx", Name = "Galveston County", Trades = [SocialTrade.Roofing, SocialTrade.Fire],
-            Places = ["Galveston", "League City", "Texas City", "Friendswood", "Dickinson TX", "La Marque", "Kemah"],
+            Places = ["Galveston", "League City", "Texas City", "Friendswood", "Dickinson TX", "La Marque", "Kemah",
+                "Santa Fe TX", "Hitchcock TX", "Bacliff", "San Leon", "Bayou Vista", "Jamaica Beach", "Crystal Beach"],
         },
         new()
         {
@@ -52,23 +56,28 @@ public static class SocialAreas
     }
 }
 
-/// <summary>The social posts actor's Apify tasks, one per trade. An empty setting turns that trade's
-/// ingestion off.</summary>
+/// <summary>One Apify task: the trade its posts are read for and the network it reads.</summary>
+public sealed record SocialLeadTask(string TaskId, SocialTrade Trade, SocialSource Source);
+
+/// <summary>The social posts actors' Apify tasks, one per trade and network. An empty setting turns
+/// that task's ingestion off.</summary>
 public static class SocialLeadTasks
 {
     public const string RoofingSetting = "APIFY_SOCIALLEADS_ROOFING_TASK_ID";
     public const string FireSetting = "APIFY_SOCIALLEADS_FIRE_TASK_ID";
+    public const string NextdoorRoofingSetting = "APIFY_SOCIALLEADS_NEXTDOOR_ROOFING_TASK_ID";
 
-    public static IReadOnlyList<(string TaskId, SocialTrade Trade)> From(IConfiguration configuration)
+    public static IReadOnlyList<SocialLeadTask> From(IConfiguration configuration)
     {
-        var tasks = new List<(string, SocialTrade)>();
-        void Add(string setting, SocialTrade trade)
+        var tasks = new List<SocialLeadTask>();
+        void Add(string setting, SocialTrade trade, SocialSource source)
         {
             var id = configuration[setting]?.Trim();
-            if (!string.IsNullOrEmpty(id) && tasks.All(t => t.Item1 != id)) tasks.Add((id, trade));
+            if (!string.IsNullOrEmpty(id) && tasks.All(t => t.TaskId != id)) tasks.Add(new SocialLeadTask(id, trade, source));
         }
-        Add(RoofingSetting, SocialTrade.Roofing);
-        Add(FireSetting, SocialTrade.Fire);
+        Add(RoofingSetting, SocialTrade.Roofing, SocialSource.Facebook);
+        Add(FireSetting, SocialTrade.Fire, SocialSource.Facebook);
+        Add(NextdoorRoofingSetting, SocialTrade.Roofing, SocialSource.Nextdoor);
         return tasks;
     }
 }
@@ -83,6 +92,7 @@ public sealed class SocialLeadScoringOptions
         [SocialSignals.Urgent] = 15,
         [SocialSignals.FullReplacement] = 10,
         [SocialSignals.InsuranceClaim] = 5,
+        [SocialSignals.AsksForQuote] = 5,
         [SocialSignals.CommercialProperty] = 10,
         [SocialSignals.LocalGroup] = 5,
         [SocialSignals.ManyReplies] = -15,
@@ -103,6 +113,7 @@ public static class SocialSignals
     public const string Urgent = "URGENT";
     public const string FullReplacement = "FULL_REPLACEMENT";
     public const string InsuranceClaim = "INSURANCE_CLAIM";
+    public const string AsksForQuote = "ASKS_FOR_QUOTE";
     public const string CommercialProperty = "COMMERCIAL_PROPERTY";
     public const string LocalGroup = "LOCAL_GROUP";
     public const string ManyReplies = "MANY_REPLIES";

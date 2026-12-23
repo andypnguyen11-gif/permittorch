@@ -48,7 +48,7 @@ Service settings are applied through the Railway API or the dashboard. They are 
 - `STRIPE_MANAGED_PAYMENTS=true`: Checkout Sessions make Stripe the merchant of record (Stripe Managed Payments: Stripe collects and remits sales tax, handles fraud, disputes and receipts, for 3.5% on top of processing). Any other value, or unset, sends a plain checkout. Turn it on only once Managed Payments is enabled for the account in the Dashboard (Settings → Managed Payments).
 - `APIFY_PRESPRINKLER_TASK_ID`: the pre-sprinkler task (see "Pre-sprinkler leads (admin only)"). Unset, that ingestion is off.
 - `APIFY_ROOFLEADS_TDI_TASK_ID`, `APIFY_ROOFLEADS_HOUSTON_TASK_ID`, `APIFY_ROOFLEADS_HCAD_TASK_ID`: the roof-leads tasks (see "Roof leads"). Each one unset turns that source off.
-- `APIFY_SOCIALLEADS_ROOFING_TASK_ID`, `APIFY_SOCIALLEADS_FIRE_TASK_ID`: the social-leads tasks (see "Social leads"). Each one unset turns that trade's ingestion off.
+- `APIFY_SOCIALLEADS_ROOFING_TASK_ID`, `APIFY_SOCIALLEADS_FIRE_TASK_ID`, `APIFY_SOCIALLEADS_NEXTDOOR_ROOFING_TASK_ID`: the social-leads tasks (see "Social leads"). Each one unset turns that task's ingestion off.
 - **Deliberately unset:**
   - `SENTRY_DSN`: Sentry stays off until it is set.
   - `SEED_SAMPLE_DATA`, `SEED_E2E_IDENTITIES`, `SUPERADMIN_FIREBASE_UID`, `E2E_*`: sample data and test identities never belong in production. The seeder ignores the two flags in Production anyway and logs a `WARN` naming them.
@@ -484,7 +484,7 @@ task id in `apify_task_id`.
 
 ## Social leads (public posts)
 
-Public Facebook posts that read as leads, at `/app/social-leads`, in two tabs: Roofing (someone asks for a
+Public Facebook and Nextdoor posts that read as leads, at `/app/social-leads`, in two tabs: Roofing (someone asks for a
 roofer) and Fire (someone asks for a fire-protection contractor, or a business announces an opening or
 construction). Rows come from the owner's `facebook-search-posts-scraper` actor (repo `Facebook Search
 Scraper`, Apify account `scrapelabmax`), which reads only what Facebook shows logged-out visitors. They are
@@ -496,8 +496,9 @@ Runs are recorded in `scraper_runs` with `feed = 4` and the task id in `apify_ta
 | Roofing | `permittorch-social-roofing` (`U9YhbGwVXWmjdwO0n`) | 11:00 Mondays and Thursdays | 9, posts of the last 6 days |
 | Fire | `permittorch-social-fire` (`lBMgSg2gjn964qmdN`) | 11:30 Mondays | 10, posts of the last 10 days |
 
-- **Variables (api service):** `APIFY_SOCIALLEADS_ROOFING_TASK_ID`, `APIFY_SOCIALLEADS_FIRE_TASK_ID`, with the
-  same `APIFY_TOKEN`. The trade of a run is the trade of its task.
+- **Variables (api service):** `APIFY_SOCIALLEADS_ROOFING_TASK_ID`, `APIFY_SOCIALLEADS_FIRE_TASK_ID`,
+  `APIFY_SOCIALLEADS_NEXTDOOR_ROOFING_TASK_ID`, with the same `APIFY_TOKEN`. The trade and the network of a
+  run are those of its task; a row that claims another network is refused.
 - **Task input:** `compact: true` (the row shape the API reads), `searchMode: "keyword"`, `sortBy: "recent"`,
   `sliceBy: "none"`, `includePostDetails: false`. Facebook's logged-out search has no location filter, so every
   query carries a place name ("roofer katy", "breaking ground detroit").
@@ -519,6 +520,37 @@ Runs are recorded in `scraper_runs` with `feed = 4` and the task id in `apify_ta
   residential proxy traffic, so about $0.15 per roofing run and $0.25 per fire run: about $2.50 a month on
   this schedule. Each query, and each extra run, adds to that; the account's plan is $29 a month and is
   shared with the other feeds.
+
+### Nextdoor (roofing)
+
+Rows come from the owner's private `nextdoor-public-posts` actor (repo `Nextdoor Public Posts Scraper`, GitHub
+`nextdoor-public-posts-scraper`, same Apify account). It reads only what Nextdoor shows a logged-out visitor:
+no account, no cookies, and never a neighbor's name or initials. Nextdoor's keyword search and neighborhood
+feed need a login and are not read.
+
+- **What it reads:** (1) the public business pages of roofers in the task's cities, each of which shows the
+  latest neighbor posts that mention the business, and (2) public ask posts listed in Nextdoor's sitemap whose
+  headline holds a roofing word. Measured 2026-12-23: 60 roofer pages carried 4 roofing requests from the last
+  90 days, and there are about 2,000 such pages around Houston and Galveston; city and neighborhood pages
+  carried none in 1,365 posts and are not read.
+- **Task:** `permittorch-nextdoor-roofing`, 12:00 UTC Tuesdays and Fridays. Input: `cities` (Nextdoor's
+  slugs, `league-city--tx`), `pageWords: ["roof"]`, `maxAgeDays: 60`. The page list is rebuilt from the
+  sitemaps every 30 days (497 files, about 6 minutes) and kept in the key-value store
+  `nextdoor-public-posts-state`. Each run reads pages never read, pages with a neighbor post in the last 180
+  days, and a quarter of the quiet rest.
+- **Pace:** Nextdoor allows about 50 business pages an hour from one address, then answers 429 for an hour.
+  The task therefore runs through Apify proxy, a new address per request. A run refused on most requests
+  stops and fails; the pages it did not read go first next run.
+- **In the API:** a Nextdoor post id is stored as `nd:<number>`. The post's place label ("Katy, TX") decides
+  its area; the same `SocialPostClassifier` decides whether it is a lead. The author shows as "A neighbor".
+  The link is `nextdoor.com/p/<id>` for an ask post, otherwise `nextdoor.com/news_feed/?post=<number>`, which
+  opens once the reader is signed in to Nextdoor.
+- **Adding a city:** add its slug to the task's `cities` and its name to an area's `Places`.
+- **Not a source:** Google Ads. It shows no one who searched; there is no lead to read. The terms roofers bid
+  on there (leak, tarp, hail, wind and storm damage, insurance claim, replacement, estimate) are the words the
+  classifier and the score read.
+- **Standing:** Nextdoor's robots.txt asks unnamed crawlers to stay out and its terms forbid automated
+  collection, as Facebook's do. The owner asked for this feed on 2026-12-23.
 
 ## Stale-source alert
 

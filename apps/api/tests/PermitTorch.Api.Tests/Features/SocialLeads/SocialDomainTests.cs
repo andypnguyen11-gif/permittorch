@@ -88,6 +88,38 @@ public class SocialPostClassifierTests
     [Fact]
     public void A_request_for_a_fire_contractor_is_a_fire_request() =>
         Assert.Equal(SocialLeadKind.Request, Classify(SocialTrade.Fire, FireRequest)!.Kind);
+
+    private static SocialClassification? Labelled(string message, string place) =>
+        SocialPostClassifier.Classify(SocialTrade.Roofing, message, null, SocialAuthorKind.Person, SocialAreas.Defaults, place);
+
+    [Theory]
+    [InlineData("I got a leaky roof. Who knows someone that works and repairs this type of stuff? Thanks", "Katy, TX", "greater-houston-tx", "Katy")]
+    [InlineData("Need really good roofing company.", "Sugar Land, TX", "greater-houston-tx", "Sugar Land")]
+    [InlineData("I'm needing to get a quote to replace my roof.", "Houston, TX", "greater-houston-tx", "Houston")]
+    [InlineData("Any roofing inspectors available today or tomorrow.", "Spring, TX", "greater-houston-tx", "Spring")]
+    [InlineData("References for a ROOFING company! I need three quotes", "Rosharon, TX", "greater-houston-tx", "Rosharon")]
+    [InlineData("Looking for a roofer that can fix me a leak on roof dm with a price", "League City, TX", "galveston-county-tx", "League City")]
+    [InlineData("Does anyone know of a person that can stop a leak on a shingles roof?", "Santa Fe, TX", "galveston-county-tx", "Santa Fe")]
+    public void A_labelled_post_asking_for_a_roofer_is_a_request_in_the_labels_area(string message, string label, string area, string place) =>
+        Assert.Equal(new SocialClassification(SocialLeadKind.Request, area, place), Labelled(message, label));
+
+    [Fact]
+    public void The_place_label_alone_decides_the_area_of_a_labelled_post()
+    {
+        Assert.Null(Labelled("Looking for a roofer in Houston, any recommendations?", "Denton, TX"));
+        Assert.Null(Labelled("Looking for a roofer, any recommendations?", "Santa Fe, NM"));
+        Assert.Equal("Katy", Labelled("Visiting Galveston this week. Looking for a roofer at home, any recommendations?", "Katy, TX")!.Place);
+    }
+
+    [Theory]
+    [InlineData("I highly recommend Bay Area Roofers. Reasonably priced, good communication, excellent cleanup.")]
+    [InlineData("Great people to work with, they did a great job on our roof")]
+    [InlineData("Walked me through the process of dealing with insurance on the roof. Definitely recommend.")]
+    [InlineData("Shout out to the roofer who fixed our leak, anyone who needs one should call him")]
+    [InlineData("Looking for an electrician recommendation for a couple of projects.")]       // another trade
+    [InlineData("Is there going to be hail tonight? I need to cover my truck")]              // no roof work
+    public void Praise_for_a_contractor_and_other_topics_are_not_requests(string message) =>
+        Assert.Null(Labelled(message, "Houston, TX"));
 }
 
 public class SocialRowTests
@@ -97,44 +129,71 @@ public class SocialRowTests
     [Fact]
     public void A_personal_authors_name_is_dropped_and_a_pages_name_is_kept()
     {
-        var person = SocialRow.From(Post(RoofRequest, published: Now.AddDays(-1)), Now, out _)!;
+        var person = SocialRow.From(Post(RoofRequest, published: Now.AddDays(-1)), SocialSource.Facebook, Now, out _)!;
         Assert.Equal(SocialAuthorKind.Person, person.AuthorKind);
         Assert.Null(person.PageName);
-        var page = SocialRow.From(Post(Opening, "page", name: "Crafthouse Katy", published: Now.AddDays(-1)), Now, out _)!;
+        var page = SocialRow.From(Post(Opening, "page", name: "Crafthouse Katy", published: Now.AddDays(-1)), SocialSource.Facebook, Now, out _)!;
         Assert.Equal("Crafthouse Katy", page.PageName);
     }
 
     [Fact]
     public void The_group_is_read_as_a_name_or_as_an_object()
     {
-        var compact = SocialRow.From(Post(RoofRequest, group: "Houston Contractors", published: Now.AddDays(-1)), Now, out _)!;
+        var compact = SocialRow.From(Post(RoofRequest, group: "Houston Contractors", published: Now.AddDays(-1)), SocialSource.Facebook, Now, out _)!;
         Assert.Equal("Houston Contractors", compact.GroupName);
         var full = Post(RoofRequest, published: Now.AddDays(-1)) with
         {
             Group = JsonSerializer.SerializeToElement(new { id = "1", name = "Katy Neighbors" }),
         };
-        Assert.Equal("Katy Neighbors", SocialRow.From(full, Now, out _)!.GroupName);
+        Assert.Equal("Katy Neighbors", SocialRow.From(full, SocialSource.Facebook, Now, out _)!.GroupName);
     }
 
     [Fact]
     public void Invalid_rows_are_refused_with_the_reason()
     {
         var good = Post(RoofRequest, published: Now.AddDays(-1));
-        Assert.Null(SocialRow.From(good with { PostId = "abc" }, Now, out var p1));
+        Assert.Null(SocialRow.From(good with { PostId = "abc" }, SocialSource.Facebook, Now, out var p1));
         Assert.Contains("post_id", p1);
-        Assert.Null(SocialRow.From(good with { Url = "https://example.com/post/1" }, Now, out var p2));
+        Assert.Null(SocialRow.From(good with { Url = "https://example.com/post/1" }, SocialSource.Facebook, Now, out var p2));
         Assert.Contains("url", p2);
-        Assert.Null(SocialRow.From(good with { Url = "javascript:alert(1)" }, Now, out _));
-        Assert.Null(SocialRow.From(good with { Message = "  " }, Now, out _));
-        Assert.Null(SocialRow.From(good with { PublishedAt = Now.AddDays(9).ToString("O") }, Now, out _));
-        Assert.Null(SocialRow.From(good with { Author = new RawSocialAuthor { Type = "unknown" } }, Now, out var p3));
+        Assert.Null(SocialRow.From(good with { Url = "javascript:alert(1)" }, SocialSource.Facebook, Now, out _));
+        Assert.Null(SocialRow.From(good with { Message = "  " }, SocialSource.Facebook, Now, out _));
+        Assert.Null(SocialRow.From(good with { PublishedAt = Now.AddDays(9).ToString("O") }, SocialSource.Facebook, Now, out _));
+        Assert.Null(SocialRow.From(good with { Author = new RawSocialAuthor { Type = "unknown" } }, SocialSource.Facebook, Now, out var p3));
         Assert.Contains("author", p3);
+    }
+
+    [Fact]
+    public void A_nextdoor_row_keeps_its_place_label_and_gets_an_id_no_facebook_post_can_have()
+    {
+        var row = SocialRow.From(NextdoorPost("I have a roof leak.", "Katy, TX", postId: "515199009", published: Now.AddDays(-1)),
+            SocialSource.Nextdoor, Now, out _)!;
+        Assert.Equal((SocialSource.Nextdoor, "nd:515199009", "Katy, TX"), (row.Source, row.PostId, row.PlaceLabel));
+        Assert.Equal("https://nextdoor.com/news_feed/?post=515199009", row.Url);
+        Assert.Equal(SocialAuthorKind.Person, row.AuthorKind);
+        Assert.Null(row.PageName);
+    }
+
+    [Fact]
+    public void A_row_must_be_from_its_tasks_network()
+    {
+        var nextdoor = NextdoorPost("I have a roof leak.", published: Now.AddDays(-1));
+        Assert.Null(SocialRow.From(nextdoor, SocialSource.Facebook, Now, out var p1));
+        Assert.Contains("source", p1);
+        Assert.Null(SocialRow.From(Post(RoofRequest, published: Now.AddDays(-1)), SocialSource.Nextdoor, Now, out var p2));
+        Assert.Contains("source", p2);
+        Assert.Null(SocialRow.From(nextdoor with { Url = "https://www.facebook.com/groups/1/posts/1/" }, SocialSource.Nextdoor, Now, out var p3));
+        Assert.Contains("nextdoor.com", p3);
+        Assert.Null(SocialRow.From(nextdoor with { Url = "https://nextdoor.com.evil.example/p/1" }, SocialSource.Nextdoor, Now, out _));
+        // A Facebook row never carries a place label, whatever the row says.
+        var facebook = SocialRow.From(Post(RoofRequest, published: Now.AddDays(-1)) with { Place = "Katy, TX" }, SocialSource.Facebook, Now, out _)!;
+        Assert.Null(facebook.PlaceLabel);
     }
 
     [Fact]
     public void A_long_message_is_cut_to_the_column()
     {
-        var row = SocialRow.From(Post(new string('x', 5000), published: Now.AddDays(-1)), Now, out _)!;
+        var row = SocialRow.From(Post(new string('x', 5000), published: Now.AddDays(-1)), SocialSource.Facebook, Now, out _)!;
         Assert.Equal(AppDbContext.SocialLead_MessageMax, row.Message.Length);
     }
 }
@@ -143,8 +202,40 @@ public class SocialLeadScoringEngineTests
 {
     private static readonly SocialLeadScoringEngine Engine = new(new SocialLeadScoringOptions());
 
-    private static SocialLead Lead(SocialTrade trade, SocialLeadKind kind, string message, int comments = 2, string? group = null) =>
-        new() { Id = Guid.NewGuid(), Trade = trade, Kind = kind, Message = message, CommentsCount = comments, GroupName = group };
+    private static SocialLead Lead(SocialTrade trade, SocialLeadKind kind, string message, int comments = 2, string? group = null,
+        SocialSource source = SocialSource.Facebook) =>
+        new() { Id = Guid.NewGuid(), Trade = trade, Kind = kind, Source = source, Message = message, CommentsCount = comments, GroupName = group };
+
+    [Theory]
+    [InlineData("Our closet ceiling is leaking and its due to roof. Need recommendations for a roofing company", SocialSignals.Urgent)]
+    [InlineData("Need someone to tarp my roof, any recommendations?", SocialSignals.Urgent)]
+    [InlineData("Water stains on the ceiling. Who knows a roofer?", SocialSignals.Urgent)]
+    [InlineData("I have roof damage from the recent storms. Can anyone recommend a roofer?", SocialSignals.InsuranceClaim)]
+    [InlineData("Wind damage, missing shingles. Looking for a roofer", SocialSignals.InsuranceClaim)]
+    [InlineData("I'm needing to get a quote to replace my roof.", SocialSignals.AsksForQuote)]
+    [InlineData("I'm needing to get a quote to replace my roof.", SocialSignals.FullReplacement)]
+    [InlineData("How much does a new roof cost? Looking for a roofer", SocialSignals.AsksForQuote)]
+    public void The_words_roofers_search_ads_are_bought_on_each_earn_their_signal(string message, string signal) =>
+        Assert.Contains(Engine.Score(Lead(SocialTrade.Roofing, SocialLeadKind.Request, message)).Signals, s => s.SignalType == signal);
+
+    [Fact]
+    public void Tags_are_a_few_words_for_each_thing_the_post_says()
+    {
+        var lead = Lead(SocialTrade.Roofing, SocialLeadKind.Request, "Hail damage and a leak. I need a quote to replace my roof");
+        lead.Signals.AddRange(Engine.Score(lead).Signals.Select(s => new SocialLeadSignal { SignalType = s.SignalType, Weight = s.Weight }));
+        Assert.Equal(["Leak or urgent", "Storm or insurance", "Replacement", "Asks about cost"], SocialLabels.Tags(lead));
+    }
+
+    [Fact]
+    public void A_nextdoor_lead_is_scored_as_a_neighbors_post_and_still_adds_up()
+    {
+        var score = Engine.Score(Lead(SocialTrade.Roofing, SocialLeadKind.Request, "I have a roof leak. Does anyone know a roofer?",
+            source: SocialSource.Nextdoor));
+        Assert.Equal("Baseline for a public post from a neighbor in this area", score.Signals[0].Description);
+        Assert.Equal([SocialSignals.Base, SocialSignals.AsksForContractor, SocialSignals.Urgent], score.Signals.Select(s => s.SignalType));
+        Assert.Equal(70, score.Score);
+        Assert.Equal(score.Score, score.Signals.Sum(s => s.Weight));
+    }
 
     [Fact]
     public void Every_point_of_a_request_is_a_signal_that_says_what_the_post_says()

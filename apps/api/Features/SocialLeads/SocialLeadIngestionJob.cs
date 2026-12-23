@@ -4,8 +4,8 @@ using PermitTorch.Api.Infrastructure.SocialLeads;
 
 namespace PermitTorch.Api.Features.SocialLeads;
 
-/// <summary>Polls the social-leads tasks (APIFY_SOCIALLEADS_*_TASK_ID) and stores, in social_leads
-/// only, the posts SocialPostClassifier accepts for the task's trade. Each pass takes, per task, the
+/// <summary>Polls the social-leads tasks (APIFY_SOCIALLEADS_*_TASK_ID), each reading one network for one
+/// trade, and stores, in social_leads only, the posts SocialPostClassifier accepts for the task's trade. Each pass takes, per task, the
 /// oldest finished run not yet in scraper_runs. A post is keyed by its post id and updated in place
 /// when a later run sees it again, and withdrawn when a later run's reading of it is refused. Posts past the retention window are deleted on every pass.</summary>
 public sealed class SocialLeadIngestionJob : BackgroundService
@@ -18,7 +18,7 @@ public sealed class SocialLeadIngestionJob : BackgroundService
     private readonly TimeSpan _interval;
     private readonly int _maxRunFailures;
     private readonly int _retentionDays;
-    private readonly IReadOnlyList<(string TaskId, SocialTrade Trade)> _tasks;
+    private readonly IReadOnlyList<SocialLeadTask> _tasks;
     private readonly IReadOnlyList<SocialArea> _areas;
     private readonly Dictionary<string, int> _runFailures = new(StringComparer.Ordinal);
 
@@ -58,8 +58,9 @@ public sealed class SocialLeadIngestionJob : BackgroundService
     public async Task<IReadOnlyList<ScraperRun>> RunOnceAsync(CancellationToken ct)
     {
         var recorded = new List<ScraperRun>();
-        foreach (var (taskId, trade) in _tasks)
+        foreach (var task in _tasks)
         {
+            var taskId = task.TaskId;
             using var scope = _scopeFactory.CreateScope();
             var source = scope.ServiceProvider.GetRequiredService<ISocialLeadSource>();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -77,7 +78,7 @@ public sealed class SocialLeadIngestionJob : BackgroundService
             var ingestStart = DateTime.UtcNow;
             try
             {
-                recorded.Add(await IngestRunAsync(db, source, engine, trade, run, ingestStart, ct));
+                recorded.Add(await IngestRunAsync(db, source, engine, task, run, ingestStart, ct));
                 _runFailures.Remove(run.RunId);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -133,8 +134,9 @@ public sealed class SocialLeadIngestionJob : BackgroundService
     };
 
     private async Task<ScraperRun> IngestRunAsync(AppDbContext db, ISocialLeadSource source, SocialLeadScoringEngine engine,
-        SocialTrade trade, SocialRun run, DateTime ingestStart, CancellationToken ct)
+        SocialLeadTask task, SocialRun run, DateTime ingestStart, CancellationToken ct)
     {
+        var trade = task.Trade;
         var record = NewRun(run, run.Status, ingestStart);
         var now = DateTime.UtcNow;
         var oldest = now.AddDays(-_retentionDays);
@@ -153,7 +155,7 @@ public sealed class SocialLeadIngestionJob : BackgroundService
             foreach (var raw in page)
             {
                 if (raw is null) { record.Failures++; continue; }
-                var row = SocialRow.From(raw, now, out var problem);
+                var row = SocialRow.From(raw, task.Source, now, out var problem);
                 if (row is null)
                 {
                     problems[problem!] = problems.GetValueOrDefault(problem!) + 1;
@@ -162,7 +164,7 @@ public sealed class SocialLeadIngestionJob : BackgroundService
                 }
                 if (row.PublishedAt < oldest) { tooOld++; continue; }
                 if (removed.Contains(row.PostId)) { takenDown++; continue; }
-                var classified = SocialPostClassifier.Classify(trade, row.Message, row.GroupName, row.AuthorKind, _areas);
+                var classified = SocialPostClassifier.Classify(trade, row.Message, row.GroupName, row.AuthorKind, _areas, row.PlaceLabel);
                 if (classified is null) { notLeads++; refused.Add(row.PostId); continue; }
                 accepted[row.PostId] = (row, classified);   // one search can return a post twice
             }
@@ -174,7 +176,7 @@ public sealed class SocialLeadIngestionJob : BackgroundService
             {
                 if (!stored.TryGetValue(row.PostId, out var lead))
                 {
-                    lead = new SocialLead { Id = Guid.NewGuid(), PostId = row.PostId, Trade = trade, FirstSeenAt = now };
+                    lead = new SocialLead { Id = Guid.NewGuid(), PostId = row.PostId, Trade = trade, Source = row.Source, FirstSeenAt = now };
                     db.Add(lead);
                     record.RecordsImported++;
                 }

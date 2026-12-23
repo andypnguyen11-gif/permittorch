@@ -273,12 +273,15 @@ export interface RoofOverview { markets: RoofMarket[]; sources: RoofSourceFreshn
 export type SocialTrade = "ROOFING" | "FIRE";
 export type SocialLeadKind = "REQUEST" | "OPENING";
 export type SocialSort = "NEWEST" | "SCORE";
+/** The network a post was read on, always as a logged-out visitor sees it. */
+export type SocialSource = "FACEBOOK" | "NEXTDOOR";
 
 export interface SocialSignal { signalType: string; description: string; weight: number; }
 
 /** A personal author is never named: authorLabel says only what kind of author posted. */
 export interface SocialLead {
-  id: string; trade: SocialTrade; kind: SocialLeadKind; kindLabel: string; url: string; message: string;
+  id: string; trade: SocialTrade; kind: SocialLeadKind; kindLabel: string;
+  source: SocialSource; sourceLabel: string; tags: string[]; url: string; message: string;
   publishedAt: string; authorKind: "PERSON" | "PAGE"; authorLabel: string; groupName: string | null;
   areaSlug: string; place: string; commentsCount: number; score: number; firstSeenAt: string;
   signals: SocialSignal[];
@@ -286,6 +289,8 @@ export interface SocialLead {
 
 export interface SocialArea { slug: string; name: string; leads: number; }
 
+export interface SocialSourceCount { source: SocialSource; label: string; leads: number; }
+
 export interface SocialLeadsResponse extends Paged<SocialLead> {
-  areas: SocialArea[]; lastCheckedAt: string | null;
+  areas: SocialArea[]; sources: SocialSourceCount[]; lastCheckedAt: string | null;
 }

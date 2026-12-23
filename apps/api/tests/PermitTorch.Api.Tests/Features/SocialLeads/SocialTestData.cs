@@ -29,13 +29,29 @@ public static class SocialTestData
         };
     }
 
+    /// <summary>A row of the Nextdoor actor: a post number, a nextdoor.com link and the place label.</summary>
+    public static RawSocialPost NextdoorPost(string message, string place = "Katy, TX", string? postId = null,
+        DateTime? published = null, int comments = 1, string author = "user")
+    {
+        var id = postId ?? PostId();
+        return new RawSocialPost
+        {
+            Source = "nextdoor", PostId = id, Url = $"https://nextdoor.com/news_feed/?post={id}", Message = message,
+            PublishedAt = (published ?? DateTime.UtcNow.AddDays(-1)).ToString("O"),
+            Author = new RawSocialAuthor { Type = author }, Place = place, CommentsCount = comments, ReactionsCount = 0,
+        };
+    }
+
     public static SocialLead Lead(SocialTrade trade, SocialLeadKind kind, string message, string area, string place,
-        int score, DateTime published, SocialAuthorKind author = SocialAuthorKind.Person, string? page = null)
+        int score, DateTime published, SocialAuthorKind author = SocialAuthorKind.Person, string? page = null,
+        SocialSource source = SocialSource.Facebook)
     {
         var id = PostId();
         return new SocialLead
         {
-            Id = Guid.NewGuid(), Trade = trade, Kind = kind, PostId = id, Url = $"https://www.facebook.com/groups/1/posts/{id}/",
+            Id = Guid.NewGuid(), Trade = trade, Kind = kind, Source = source,
+            PostId = source == SocialSource.Nextdoor ? $"nd:{id}" : id,
+            Url = source == SocialSource.Nextdoor ? $"https://nextdoor.com/news_feed/?post={id}" : $"https://www.facebook.com/groups/1/posts/{id}/",
             Message = message, PublishedAt = published, AuthorKind = author, PageName = page, AreaSlug = area, Place = place,
             CommentsCount = 2, Score = score, FirstSeenAt = published, LastSeenAt = published,
             Signals = { new SocialLeadSignal { Id = Guid.NewGuid(), SignalType = "BASE", Description = "Baseline", Weight = score } },
