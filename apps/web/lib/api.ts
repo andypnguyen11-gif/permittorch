@@ -28,7 +28,7 @@ import type {
   ScraperRunSummary,
   EarlyProject, EarlyProjectKind, EarlyProjectsResponse,
   NewRoof, RoofConfidence, RoofEventKind, RoofHome, RoofOutcome, RoofOverview,
-  SocialLeadKind, SocialLeadsResponse, SocialSort, SocialTrade,
+  SocialLeadKind, SocialLeadsResponse, SocialSort, SocialSource, SocialTrade,
 } from "@permittorch/types";
 import { resolveApiBaseUrl } from "@/lib/api-base-url";
 
@@ -506,14 +506,16 @@ export async function exportRoofCsv(list: "homes" | "new-roofs", params: RoofHom
 // ── Social leads ────────────────────────────────────────────────────────────────
 /** Filters of the social leads list. The API validates every one again. */
 export interface SocialLeadsQuery {
-  trade: SocialTrade; area?: string; kind?: SocialLeadKind; days?: number; q?: string; sort?: SocialSort;
+  trade: SocialTrade; area?: string; kind?: SocialLeadKind; source?: SocialSource; days?: number; q?: string;
+  sort?: SocialSort;
   page?: number; pageSize?: number;
 }
 
 export async function getSocialLeads(params: SocialLeadsQuery, token: string): Promise<SocialLeadsResponse> {
   if (isMock()) return (await fixtures()).getSocialLeads(params);
   const qs = buildQuery({
-    trade: params.trade, area: params.area, kind: params.kind, days: params.days, q: params.q, sort: params.sort,
+    trade: params.trade, area: params.area, kind: params.kind, source: params.source, days: params.days, q: params.q,
+    sort: params.sort,
     page: params.page, pageSize: params.pageSize,
   });
   return apiFetch<SocialLeadsResponse>(`/api/social-leads${qs}`, {}, token);

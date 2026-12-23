@@ -501,7 +501,8 @@ public class SocialLead
     public Guid Id { get; set; }
     public SocialTrade Trade { get; set; }
     public SocialLeadKind Kind { get; set; }
-    public string PostId { get; set; } = null!;            // the network's own post id
+    public SocialSource Source { get; set; }
+    public string PostId { get; set; } = null!;            // the network's own post id; "nd:" before a Nextdoor one
     public string Url { get; set; } = null!;
     public string Message { get; set; } = null!;
     public DateTime PublishedAt { get; set; }

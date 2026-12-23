@@ -21,7 +21,9 @@ public sealed class SocialLeadScoringEngine(SocialLeadScoringOptions options)
         var text = SocialPostClassifier.Normalize(lead.Message);
         var trade = lead.Trade == SocialTrade.Roofing ? "a roofer" : "a fire-protection contractor";
 
-        Add(SocialSignals.Base, "Baseline for a public post that names a place in this area");
+        Add(SocialSignals.Base, lead.Source == SocialSource.Nextdoor
+            ? "Baseline for a public post from a neighbor in this area"
+            : "Baseline for a public post that names a place in this area");
         if (lead.Kind == SocialLeadKind.Request)
         {
             Add(SocialSignals.AsksForContractor, $"The post asks for {trade}");
@@ -30,6 +32,7 @@ public sealed class SocialLeadScoringEngine(SocialLeadScoringOptions options)
             {
                 if (SocialPostClassifier.ReplacementWords.IsMatch(text)) Add(SocialSignals.FullReplacement, "The post mentions a new roof or a replacement");
                 if (SocialPostClassifier.InsuranceWords.IsMatch(text)) Add(SocialSignals.InsuranceClaim, "The post mentions insurance, hail or storm damage");
+                if (SocialPostClassifier.QuoteWords.IsMatch(text)) Add(SocialSignals.AsksForQuote, "The post asks about a quote, an estimate or the cost");
             }
             if (SocialPostClassifier.CommercialWords.IsMatch(text)) Add(SocialSignals.CommercialProperty, "The post mentions a commercial property");
             if (lead.GroupName is not null) Add(SocialSignals.LocalGroup, "Posted in a public group");

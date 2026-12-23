@@ -1,4 +1,4 @@
-import type { SocialLeadKind, SocialSort, SocialTrade } from "@permittorch/types";
+import type { SocialLeadKind, SocialSort, SocialSource, SocialTrade } from "@permittorch/types";
 import type { SocialLeadsQuery } from "@/lib/api";
 
 export type SearchParams = Record<string, string | string[] | undefined>;
@@ -11,6 +11,21 @@ export const DAY_WINDOWS = [7, 14, 30, 60];
 export const KINDS: { value: SocialLeadKind; label: string }[] = [
   { value: "REQUEST", label: "Requests for a contractor" },
   { value: "OPENING", label: "Openings and construction" },
+];
+
+export const SOURCES: { value: SocialSource; param: string }[] = [
+  { value: "FACEBOOK", param: "facebook" },
+  { value: "NEXTDOOR", param: "nextdoor" },
+];
+/** One-tap searches on the roofing tab: the words homeowners use when they need a roofer. */
+export const QUICK_WORDS: { label: string; q: string }[] = [
+  { label: "Leak", q: "leak" },
+  { label: "Storm", q: "storm" },
+  { label: "Hail", q: "hail" },
+  { label: "Replacement", q: "replace" },
+  { label: "Shingles", q: "shingle" },
+  { label: "Insurance", q: "insurance" },
+  { label: "Quote", q: "quote" },
 ];
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value)?.trim() || undefined;
@@ -27,6 +42,7 @@ export function readSocialQuery(sp: SearchParams): SocialLeadsQuery {
     area: first(sp.area)?.slice(0, 100),
     // Only the fire tab has two kinds of post.
     kind: trade === "FIRE" && KINDS.some((k) => k.value === kind) ? (kind as SocialLeadKind) : undefined,
+    source: SOURCES.find((s) => s.param === first(sp.source)?.toLowerCase())?.value,
     days: DAY_WINDOWS.includes(days) ? days : undefined,
     q: first(sp.q)?.slice(0, 200),
     sort: first(sp.sort) === "score" ? ("SCORE" as SocialSort) : undefined,
@@ -40,6 +56,8 @@ export function buildSocialSearch(query: SocialLeadsQuery): string {
   if (query.trade === "FIRE") params.set("tab", "fire");
   if (query.area) params.set("area", query.area);
   if (query.kind && query.trade === "FIRE") params.set("kind", query.kind);
+  const source = SOURCES.find((s) => s.value === query.source);
+  if (source) params.set("source", source.param);
   if (query.days !== undefined) params.set("days", String(query.days));
   if (query.q) params.set("q", query.q);
   if (query.sort === "SCORE") params.set("sort", "score");

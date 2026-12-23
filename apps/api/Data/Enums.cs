@@ -95,3 +95,6 @@ public enum SocialTrade { Roofing, Fire }
 public enum SocialLeadKind { Request, Opening }
 // Who posted: a personal profile (never named here) or a page (a business or organisation).
 public enum SocialAuthorKind { Person, Page }
+
+/// <summary>The network a social post was read on, always as a logged-out visitor.</summary>
+public enum SocialSource { Facebook, Nextdoor }
