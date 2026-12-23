@@ -100,6 +100,8 @@ public class SocialPostClassifierTests
     [InlineData("References for a ROOFING company! I need three quotes", "Rosharon, TX", "greater-houston-tx", "Rosharon")]
     [InlineData("Looking for a roofer that can fix me a leak on roof dm with a price", "League City, TX", "galveston-county-tx", "League City")]
     [InlineData("Does anyone know of a person that can stop a leak on a shingles roof?", "Santa Fe, TX", "galveston-county-tx", "Santa Fe")]
+    [InlineData("I noticed a leak coming from my roof.\nDoes anyone have a good local roofer they would recommend?", "Katy, TX", "greater-houston-tx", "Katy")]
+    [InlineData("Is there a roofer anyone would highly recommend? Ours retired.", "Houston, TX", "greater-houston-tx", "Houston")]
     public void A_labelled_post_asking_for_a_roofer_is_a_request_in_the_labels_area(string message, string label, string area, string place) =>
         Assert.Equal(new SocialClassification(SocialLeadKind.Request, area, place), Labelled(message, label));
 

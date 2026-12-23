@@ -22,9 +22,11 @@ public static class SocialPostClassifier
         @"any [a-z ]{0,30}available|looking to (?:get|replace|repair|fix|hire)|" +
         @"(?:get|getting|want|wanting) (?:an? |some |a few |three |3 )?(?:quotes?|estimates?|bids?)");
 
-    // The author is praising a contractor they used, not asking for one.
+    // The author is praising a contractor they used, not asking for one. "Recommend" counts only as
+    // the author's own statement: "anyone they would highly recommend?" is still a request.
     private static readonly Regex Praise = Words(
-        @"i (?:highly |would |can |definitely |strongly |do )*recommend|highly recommend|definitely recommend|would recommend|" +
+        @"i (?:highly |would |can |definitely |strongly |do |totally )*recommend|want to (?:highly )?recommend|" +
+        @"(?<=^|[.!]\s?)(?:highly|definitely|would|strongly) recommend|" +
         @"did (?:a|an|such a|such an) (?:great|amazing|awesome|excellent|fantastic|good|wonderful|outstanding) job|" +
         @"great (?:experience|job|people|work|company|service)|shout ?out|very (?:pleased|happy|satisfied) with|" +
         @"thank you to|thanks to|5 stars?|five stars?");
