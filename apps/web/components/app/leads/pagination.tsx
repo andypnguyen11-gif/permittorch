@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { FilterLink } from "@/components/app/filter-link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { LeadsQuery } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -42,10 +42,10 @@ export function LeadsPagination({ query, page: rawPage, pageSize: rawPageSize, t
   const href = (p: number) => `/app/leads${buildLeadsSearch({ ...query, page: p })}`;
   const arrow = (p: number, label: string, Icon: typeof ChevronLeft, enabled: boolean) =>
     enabled ? (
-      <Link aria-label={label} href={href(p)}
+      <FilterLink aria-label={label} href={href(p)}
         className={cn(box, "border-border bg-white text-stone-600 hover:border-orange-300 hover:text-orange-600")}>
         <Icon className="size-4" aria-hidden />
-      </Link>
+      </FilterLink>
     ) : (
       <span aria-hidden className={cn(box, "border-border bg-white text-stone-300")}>
         <Icon className="size-4" />
@@ -67,10 +67,10 @@ export function LeadsPagination({ query, page: rawPage, pageSize: rawPageSize, t
                 {p}
               </span>
             ) : (
-              <Link key={p} href={href(p)} aria-label={`Page ${p}`}
+              <FilterLink key={p} href={href(p)} aria-label={`Page ${p}`}
                 className={cn(box, "border-border bg-white text-stone-600 hover:border-orange-300 hover:text-orange-600")}>
                 {p}
-              </Link>
+              </FilterLink>
             ),
           )}
           {arrow(page + 1, "Next page", ChevronRight, page < lastPage)}

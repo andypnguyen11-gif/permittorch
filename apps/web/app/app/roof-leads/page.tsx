@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { FilterLink } from "@/components/app/filter-link";
 import type { NewRoof, Paged, RoofHome, RoofOverview } from "@permittorch/types";
 import { ApiError, getNewRoofs, getRoofHomes, getRoofOverview } from "@/lib/api";
 import { getApiToken } from "@/components/app/get-token";
@@ -79,11 +79,11 @@ export default async function RoofLeadsPage({ searchParams }: { searchParams: Pr
 
       <nav aria-label="Roof lists" className="flex gap-1 border-b border-border">
         {([["aging", "Aging roofs"], ["new", "New roofs"]] as const).map(([value, label]) => (
-          <Link key={value} href={tab(value)} aria-current={query.tab === value ? "page" : undefined}
+          <FilterLink key={value} href={tab(value)} aria-current={query.tab === value ? "page" : undefined}
             className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               query.tab === value ? "border-orange-500 text-orange-600" : "border-transparent text-stone-500 hover:text-stone-900")}>
             {label}
-          </Link>
+          </FilterLink>
         ))}
       </nav>
 
@@ -142,8 +142,8 @@ export default async function RoofLeadsPage({ searchParams }: { searchParams: Pr
         <nav aria-label="Pages" className="flex items-center justify-between gap-3">
           <p className="text-sm text-stone-500">Page {page.page} of {lastPage}</p>
           <div className="flex gap-2">
-            {page.page > 1 && <Link className={pager} href={`/app/roof-leads${buildRoofSearch({ ...query, page: page.page - 1 })}`}>Previous</Link>}
-            {page.page < lastPage && <Link className={pager} href={`/app/roof-leads${buildRoofSearch({ ...query, page: page.page + 1 })}`}>Next</Link>}
+            {page.page > 1 && <FilterLink className={pager} href={`/app/roof-leads${buildRoofSearch({ ...query, page: page.page - 1 })}`}>Previous</FilterLink>}
+            {page.page < lastPage && <FilterLink className={pager} href={`/app/roof-leads${buildRoofSearch({ ...query, page: page.page + 1 })}`}>Next</FilterLink>}
           </div>
         </nav>
       )}
