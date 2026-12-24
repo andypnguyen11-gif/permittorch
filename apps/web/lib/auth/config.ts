@@ -14,6 +14,7 @@ const PUBLIC_PATH_PATTERNS: RegExp[] = [
   /^\/blog(\/.*)?$/,
   /^\/terms$/,
   /^\/privacy$/,
+  /^\/text-terms$/,
   /^\/login(\/.*)?$/,
   /^\/signup(\/.*)?$/,
   /^\/api(\/.*)?$/,
