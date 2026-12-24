@@ -7,6 +7,7 @@ using PermitTorch.Api.Features.Auth;
 using PermitTorch.Api.Features.EmailDigests;
 using PermitTorch.Api.Features.RoofAlerts;
 using PermitTorch.Api.Features.RoofLeads;
+using PermitTorch.Api.Infrastructure.Sms;
 using PermitTorch.Api.Tests.Features.EmailDigests;
 using PermitTorch.Api.Tests.Features.RoofLeads;
 using PermitTorch.Api.Tests.Features.SocialLeads;
@@ -26,6 +27,8 @@ public class RoofAlertServiceTests(ApiFactory factory)
     private DateTime Since => _now.AddHours(-2);
     private DateTime Seen => _now.AddHours(-1);
 
+    private readonly RecordingSms _sms = new();
+
     private async Task<RecordingResend> RunAsync(DateTime? now = null, bool freeForAll = true)
     {
         using var scope = factory.Services.CreateScope();
@@ -34,13 +37,15 @@ public class RoofAlertServiceTests(ApiFactory factory)
         var tokens = new UnsubscribeTokens(Microsoft.Extensions.Options.Options.Create(DigestServiceTests.EmailOptions));
         var service = new RoofAlertService(db, new EntitlementService(db, TestAccess.For(freeForAll)), resend, tokens,
             Microsoft.Extensions.Options.Options.Create(DigestServiceTests.EmailOptions),
-            new ConfigurationBuilder().Build(), NullLogger<RoofAlertService>.Instance);
+            new ConfigurationBuilder().Build(), NullLogger<RoofAlertService>.Instance, _sms,
+            Microsoft.Extensions.Options.Options.Create(new SmsOptions()));
         await service.RunOnceAsync(now ?? _now, CancellationToken.None);
         return resend;
     }
 
     private async Task<(AppUser User, RoofAlertPreference Alert)> SeedUserAsync(RoofAlertFrequency frequency,
-        DateTime? lastSentAt, bool posts = true, bool homes = true, string[]? zips = null, string? email = null)
+        DateTime? lastSentAt, bool posts = true, bool homes = true, string[]? zips = null, string? email = null,
+        DateTime? textSince = null, string? phone = null, bool verified = true, bool optedOut = false)
     {
         var sub = $"user_{Guid.NewGuid():N}";
         var (org, user, pref) = TestSeed.User(sub, email ?? $"{sub}@example.com");
@@ -48,8 +53,15 @@ public class RoofAlertServiceTests(ApiFactory factory)
         {
             Id = Guid.NewGuid(), UserId = user.Id, Frequency = frequency, Posts = posts, Homes = homes,
             Zips = [.. zips ?? []], LastSentAt = lastSentAt, UpdatedAt = _now,
+            Text = phone is not null, TextLastSentAt = textSince,
         };
         await factory.SeedAsync(db => db.AddRange(org, user, pref, alert));
+        if (phone is not null)
+            await factory.SeedAsync(db => db.Add(new UserPhone
+            {
+                Id = Guid.NewGuid(), UserId = user.Id, Phone = phone, ConsentAt = _now, UpdatedAt = _now,
+                VerifiedAt = verified ? _now : null, OptedOutAt = optedOut ? _now : null,
+            }));
         return (user, alert);
     }
 
@@ -223,5 +235,111 @@ public class RoofAlertServiceTests(ApiFactory factory)
 
         Assert.DoesNotContain(resend.Messages, m => m.To == user.Email);
         Assert.Equal(_now - RoofAlertService.Settle, await LastSentAsync(alert.Id));
+    }
+
+    private static string NewPhone() => $"+1{Random.Shared.Next(200, 1000)}555{Random.Shared.Next(0, 10000):D4}";
+
+    private async Task<DateTime?> TextSentAsync(Guid id) =>
+        (await factory.QueryAsync(db => db.RoofAlertPreferences.AsNoTracking().SingleAsync(p => p.Id == id))).TextLastSentAt;
+
+    [Fact]
+    public async Task New_leads_are_texted_once_as_counts_with_no_post_text_link_or_address()
+    {
+        var phone = NewPhone();
+        var (user, alert) = await SeedUserAsync(RoofAlertFrequency.None, null, textSince: Since, phone: phone);
+        var post = Post(Seen);
+        var home = Home(Seen, "77550", 75);
+        await factory.SeedAsync(db => db.AddRange(post, home));
+
+        var resend = await RunAsync();
+
+        var text = Assert.Single(_sms.Sent, m => m.To == phone);
+        Assert.Equal("PermitTorch: 1 new post asking for a roofer and 1 home newly listed with an older roof. "
+            + "https://web.test/app/social-leads Reply STOP to stop.", text.Body);
+        Assert.DoesNotContain(post.Url, text.Body);
+        Assert.DoesNotContain(home.Address, text.Body);
+        Assert.DoesNotContain(resend.Messages, m => m.To == user.Email);   // the email is off
+        Assert.Equal(_now - RoofAlertService.Settle, await TextSentAsync(alert.Id));
+
+        await RunAsync(_now.AddHours(1));
+        Assert.Single(_sms.Sent, m => m.To == phone);
+    }
+
+    [Fact]
+    public async Task A_text_waits_for_the_daytime_window_and_then_covers_the_night()
+    {
+        var phone = NewPhone();
+        var night = _now.Date.AddHours(9);   // 09:00 UTC is 3 or 4 am in Chicago
+        var (_, alert) = await SeedUserAsync(RoofAlertFrequency.None, null, homes: false, textSince: night.AddHours(-3), phone: phone);
+        await factory.SeedAsync(db => db.Add(Post(night.AddHours(-1))));
+
+        await RunAsync(night);
+        Assert.DoesNotContain(_sms.Sent, m => m.To == phone);
+        Assert.Equal(night.AddHours(-3), await TextSentAsync(alert.Id));
+
+        await RunAsync(night.AddHours(6));   // 15:00 UTC: mid-morning
+        Assert.Single(_sms.Sent, m => m.To == phone);
+    }
+
+    [Fact]
+    public async Task An_unconfirmed_or_stopped_number_is_never_texted_and_gets_no_backlog()
+    {
+        var unconfirmed = NewPhone();
+        var stopped = NewPhone();
+        var (_, first) = await SeedUserAsync(RoofAlertFrequency.None, null, textSince: Since, phone: unconfirmed, verified: false);
+        var (_, second) = await SeedUserAsync(RoofAlertFrequency.None, null, textSince: Since, phone: stopped, optedOut: true);
+        await factory.SeedAsync(db => db.Add(Post(Seen)));
+
+        await RunAsync();
+
+        Assert.DoesNotContain(_sms.Sent, m => m.To == unconfirmed || m.To == stopped);
+        Assert.Equal(_now - RoofAlertService.Settle, await TextSentAsync(first.Id));
+        Assert.Equal(_now - RoofAlertService.Settle, await TextSentAsync(second.Id));
+    }
+
+    [Fact]
+    public async Task A_carrier_refusal_for_a_stopped_number_is_recorded_as_a_stop()
+    {
+        var phone = NewPhone();
+        var (user, alert) = await SeedUserAsync(RoofAlertFrequency.None, null, textSince: Since, phone: phone);
+        await factory.SeedAsync(db => db.Add(Post(Seen)));
+        _sms.Fail = to => to == phone ? new SmsSendException("refused", 21610, optedOut: true) : null;
+
+        await RunAsync();
+
+        Assert.NotNull((await factory.QueryAsync(db => db.UserPhones.AsNoTracking().SingleAsync(p => p.UserId == user.Id))).OptedOutAt);
+        Assert.Equal(_now - RoofAlertService.Settle, await TextSentAsync(alert.Id));
+    }
+
+    [Fact]
+    public async Task A_failed_text_keeps_its_place_and_does_not_hold_back_the_email()
+    {
+        var phone = NewPhone();
+        var (user, alert) = await SeedUserAsync(RoofAlertFrequency.AsFound, Since, textSince: Since, phone: phone);
+        await factory.SeedAsync(db => db.Add(Post(Seen)));
+        _sms.Fail = to => to == phone ? new SmsSendException("Twilio refused the message: HTTP 500, code none") : null;
+
+        var resend = await RunAsync();
+
+        Assert.Single(resend.Messages, m => m.To == user.Email);
+        Assert.Equal(Since, await TextSentAsync(alert.Id));
+
+        _sms.Fail = null;
+        await RunAsync(_now.AddHours(1));
+        Assert.Single(_sms.Sent, m => m.To == phone);
+    }
+
+    [Fact]
+    public async Task Nothing_is_texted_while_text_messages_are_not_configured()
+    {
+        var phone = NewPhone();
+        var (_, alert) = await SeedUserAsync(RoofAlertFrequency.None, null, textSince: Since, phone: phone);
+        await factory.SeedAsync(db => db.Add(Post(Seen)));
+        _sms.Configured = false;
+
+        await RunAsync();
+
+        Assert.DoesNotContain(_sms.Sent, m => m.To == phone);
+        Assert.Equal(Since, await TextSentAsync(alert.Id));
     }
 }

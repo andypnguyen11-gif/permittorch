@@ -14,6 +14,7 @@ using PermitTorch.Api.Features.RoofLeads;
 using PermitTorch.Api.Features.SampleLeads;
 using PermitTorch.Api.Features.SocialLeads;
 using PermitTorch.Api.Features.SavedLeads;
+using PermitTorch.Api.Features.TextAlerts;
 
 namespace PermitTorch.Api.Features;
 
@@ -39,6 +40,8 @@ public static class FeatureEndpoints
         endpoints.MapRoofLeadsEndpoints();
         endpoints.MapSocialLeadsEndpoints();
         endpoints.MapRoofAlertEndpoints();
+        endpoints.MapTextAlertEndpoints();
+        endpoints.MapTwilioWebhookEndpoints();
         return endpoints;
     }
 }

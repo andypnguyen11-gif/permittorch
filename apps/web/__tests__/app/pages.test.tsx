@@ -64,13 +64,31 @@ describe("/app/alerts", () => {
   });
 });
 
+describe("/app/alerts kinds", () => {
+  it("says fire and roofing are separate and how to get roofing only", async () => {
+    render(await AlertsPage());
+    const nav = screen.getByRole("navigation", { name: "Kinds of alert" });
+    expect(nav).toHaveTextContent("for roofing only, set the fire protection digest to Off and switch on roofing alerts");
+    expect(screen.getByRole("link", { name: /^Fire protection digest/ })).toHaveAttribute("href", "#fire");
+    expect(screen.getByRole("link", { name: /^Roofing alerts/ })).toHaveAttribute("href", "#roofing");
+    expect(screen.getByRole("heading", { name: "Fire protection digest" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Off.*Roofing alerts are separate/ })).toBeInTheDocument();
+  });
+
+  it("offers roofing alerts by text once a number can be added", async () => {
+    render(await AlertsPage());
+    expect(screen.getByText("By text message")).toBeInTheDocument();
+    expect(screen.getByLabelText("Mobile number")).toBeInTheDocument();
+  });
+});
+
 describe("/app/alerts roofing alerts", () => {
   it("offers the roofing alert with its saved choice and a way to jump to it", async () => {
     const alerts = vi.spyOn(api, "getRoofAlerts").mockResolvedValue(
       { frequency: "AS_FOUND", posts: true, homes: true, zips: ["77550"], homesAvailable: true });
     render(await AlertsPage());
     expect(screen.getByRole("heading", { name: "Roofing alerts" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Roofing alerts" })).toHaveAttribute("href", "#roofing");
+    expect(screen.getByRole("link", { name: /^Roofing alerts/ })).toHaveAttribute("href", "#roofing");
     expect(screen.getByRole("radio", { name: /As soon as found/ })).toBeChecked();
     expect(screen.getByLabelText(/Only homes in these ZIP codes/)).toHaveValue("77550");
     alerts.mockRestore();

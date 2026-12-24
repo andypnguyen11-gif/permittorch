@@ -49,6 +49,7 @@ Service settings are applied through the Railway API or the dashboard. They are 
 - `APIFY_PRESPRINKLER_TASK_ID`: the pre-sprinkler task (see "Pre-sprinkler leads (admin only)"). Unset, that ingestion is off.
 - `APIFY_ROOFLEADS_TDI_TASK_ID`, `APIFY_ROOFLEADS_HOUSTON_TASK_ID`, `APIFY_ROOFLEADS_HCAD_TASK_ID`: the roof-leads tasks (see "Roof leads"). Each one unset turns that source off.
 - `APIFY_SOCIALLEADS_ROOFING_TASK_ID`, `APIFY_SOCIALLEADS_FIRE_TASK_ID`, `APIFY_SOCIALLEADS_NEXTDOOR_ROOFING_TASK_ID`: the social-leads tasks (see "Social leads"). Each one unset turns that task's ingestion off.
+- `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`: text alerts (see "Text alerts"). Any one unset, no text is offered or sent and the Alerts page shows email only. `SMS_TIME_ZONE` (default `America/Chicago`) sets the zone of the 8 am to 8 pm sending window.
 - **Deliberately unset:**
   - `SENTRY_DSN`: Sentry stays off until it is set.
   - `SEED_SAMPLE_DATA`, `SEED_E2E_IDENTITIES`, `SUPERADMIN_FIREBASE_UID`, `E2E_*`: sample data and test identities never belong in production. The seeder ignores the two flags in Production anyway and logs a `WARN` naming them.
@@ -620,6 +621,26 @@ curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://www.permittorch
 3. **Resend:** verify a sending domain, then set `RESEND_API_KEY` and a real `EMAIL_FROM` on `api`.
 4. **Sentry and PostHog:** set `SENTRY_DSN` (api) and `NEXT_PUBLIC_SENTRY_DSN` + `NEXT_PUBLIC_POSTHOG_KEY` (web; a web rebuild follows automatically).
 5. **Browser smoke pass:** sign up → `/app/leads` locked → `/pricing` → test card `4242 4242 4242 4242` → leads visible. Stripe → Webhooks → the endpoint should show a 200.
+## Text alerts
+
+Roofing alerts can also go out as text messages, through Twilio. The code is deployed but dormant until the three Twilio variables are set on `api`: until then `GET /api/text-alerts/phone` answers `available: false` and the Alerts page offers email only.
+
+How it works: a signed-in user enters their own mobile number under Alerts, ticks the consent box and enters the 6-digit code texted to it. The hourly alert sweep then sends one text per user with how many posts and homes are new and a link, only between 8 am and 8 pm Central. A text never carries a post's words, its link or an address. A STOP reply ends texts to that number.
+
+To switch it on:
+
+1. Create a Twilio account and buy a **toll-free** number with SMS (about $2 a month, under 1 cent a text).
+2. Submit **toll-free verification** for that number in the Twilio console (Phone Numbers → Regulatory Compliance → Toll-Free Verifications). US carriers block texts from an unverified number. Review takes days to weeks. Answers to give:
+   - Use case: account notifications. Opt-in type: web form.
+   - Opt-in description: the user signs in, opens Alerts, enters their own number, ticks an unticked consent box and confirms a code sent to the number. Attach a screenshot of that form (it is at `/app/alerts#roofing` once the variables are set).
+   - Terms: `https://permittorch.com/text-terms`. Privacy policy: `https://permittorch.com/privacy`.
+   - Sample message: `PermitTorch: 2 new posts asking for a roofer and 3 homes newly listed with an older roof. https://permittorch.com/app/social-leads Reply STOP to stop.`
+3. Set on `api`: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (the number as `+18335550100`, or a Messaging Service SID starting `MG`).
+4. On the number (or the Messaging Service), set "A message comes in" to webhook `POST https://api.permittorch.com/api/webhooks/twilio/sms`. This is how a STOP or START reply reaches PermitTorch. The request's signature is checked against `TWILIO_AUTH_TOKEN` and `API_PUBLIC_URL`, so both must be right or replies are refused with 403.
+5. Before verification is approved, a Twilio trial or unverified number can still text numbers verified in the Twilio console, which is enough to try the flow on your own phone.
+
+Check: `select count(*) filter (where verified_at is not null) as confirmed, count(*) filter (where opted_out_at is not null) as stopped from user_phones`. A sent text logs `Roofing text sent to user {id}`; a failure logs `Roofing text failed` with Twilio's error code and is retried the next hour. Numbers are never logged.
+
 ## Custom domain
 
 `permittorch.com` is registered at Porkbun, which also hosts its DNS. Cut over on 2026-09-27.

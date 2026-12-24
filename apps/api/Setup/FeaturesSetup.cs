@@ -155,6 +155,14 @@ public static class FeaturesSetup
             client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
                 "Bearer", configuration["RESEND_API_KEY"] ?? "");
         });
+        services.Configure<PermitTorch.Api.Infrastructure.Sms.SmsOptions>(o =>
+        {
+            o.AccountSid = configuration["TWILIO_ACCOUNT_SID"] ?? "";
+            o.AuthToken = configuration["TWILIO_AUTH_TOKEN"] ?? "";
+            o.From = configuration["TWILIO_FROM"] ?? "";
+            o.TimeZone = configuration["SMS_TIME_ZONE"] ?? o.TimeZone;
+        });
+        services.AddHttpClient<PermitTorch.Api.Infrastructure.Sms.ISmsSender, PermitTorch.Api.Infrastructure.Sms.TwilioSmsClient>();
         services.AddScoped<DigestService>();
         services.AddScoped<PermitTorch.Api.Features.RoofAlerts.RoofAlertService>();
         services.AddScoped<FeedbackNotifier>();

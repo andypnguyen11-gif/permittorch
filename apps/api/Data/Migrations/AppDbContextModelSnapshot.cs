@@ -1095,6 +1095,14 @@ namespace PermitTorch.Api.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("posts");
 
+                    b.Property<bool>("Text")
+                        .HasColumnType("boolean")
+                        .HasColumnName("text");
+
+                    b.Property<DateTime?>("TextLastSentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("text_last_sent_at");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
@@ -1941,6 +1949,73 @@ namespace PermitTorch.Api.Data.Migrations
                     b.ToTable("terms_acceptances", (string)null);
                 });
 
+            modelBuilder.Entity("PermitTorch.Api.Data.UserPhone", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("CodeAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("code_attempts");
+
+                    b.Property<DateTime?>("CodeExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("code_expires_at");
+
+                    b.Property<string>("CodeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code_hash");
+
+                    b.Property<DateTime?>("CodeWindowStartedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("code_window_started_at");
+
+                    b.Property<int>("CodesInWindow")
+                        .HasColumnType("integer")
+                        .HasColumnName("codes_in_window");
+
+                    b.Property<DateTime>("ConsentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consent_at");
+
+                    b.Property<DateTime?>("OptedOutAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opted_out_at");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("phone");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verified_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_phones");
+
+                    b.HasIndex("Phone")
+                        .HasDatabaseName("ix_user_phones_phone");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_user_phones_user_id");
+
+                    b.ToTable("user_phones", (string)null);
+                });
+
             modelBuilder.Entity("PermitTorch.Api.Data.AppUser", b =>
                 {
                     b.HasOne("PermitTorch.Api.Data.Organization", "Organization")
@@ -2246,6 +2321,16 @@ namespace PermitTorch.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_terms_acceptances_app_users_user_id");
+                });
+
+            modelBuilder.Entity("PermitTorch.Api.Data.UserPhone", b =>
+                {
+                    b.HasOne("PermitTorch.Api.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_phones_app_users_user_id");
                 });
 
             modelBuilder.Entity("PermitTorch.Api.Data.AppUser", b =>

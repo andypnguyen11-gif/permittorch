@@ -5,18 +5,20 @@ using PermitTorch.Api.Features.Account;
 using PermitTorch.Api.Features.Auth;
 using PermitTorch.Api.Features.RoofLeads;
 using PermitTorch.Api.Features.Shared;
+using PermitTorch.Api.Infrastructure.Sms;
 
 namespace PermitTorch.Api.Features.RoofAlerts;
 
-/// <summary>HomesAvailable: whether roof leads are open to this account, so homes can be alerted on.</summary>
+/// <summary>HomesAvailable: whether roof leads are open to this account, so homes can be alerted on.
+/// Text: the same leads also go to the user's confirmed mobile number as a text message.</summary>
 public sealed record RoofAlertDto(RoofAlertFrequency Frequency, bool Posts, bool Homes, IReadOnlyList<string> Zips,
-    bool HomesAvailable);
+    bool HomesAvailable, bool Text = false);
 
-/// <summary>Frequency is nullable so `{}` is a 400. Posts, Homes and Zips left out keep what is saved.</summary>
+/// <summary>Frequency is nullable so `{}` is a 400. Posts, Homes, Zips and Text left out keep what is saved.</summary>
 public sealed record UpdateRoofAlertRequest(RoofAlertFrequency? Frequency, bool? Posts = null, bool? Homes = null,
-    string?[]? Zips = null);
+    string?[]? Zips = null, bool? Text = null);
 
-/// <summary>/api/roof-alerts: a signed-in user's own roofing alert email.</summary>
+/// <summary>/api/roof-alerts: a signed-in user's own roofing alert, by email, by text or both.</summary>
 public static class RoofAlertEndpoints
 {
     public const int MaxZips = 25;
@@ -39,11 +41,13 @@ public static class RoofAlertEndpoints
         var saved = await db.RoofAlertPreferences.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == user.Id, ct);
         return Results.Ok(saved is null
             ? new RoofAlertDto(RoofAlertFrequency.None, true, homesAvailable, [], homesAvailable)
-            : new RoofAlertDto(saved.Frequency, saved.Posts, saved.Homes && homesAvailable, saved.Zips.Order().ToList(), homesAvailable));
+            : new RoofAlertDto(saved.Frequency, saved.Posts, saved.Homes && homesAvailable, saved.Zips.Order().ToList(),
+                homesAvailable, saved.Text));
     }
 
     private static async Task<IResult> Put(UpdateRoofAlertRequest body, HttpContext http, AppDbContext db,
-        CurrentUserService currentUser, EntitlementService entitlements, IConfiguration configuration, CancellationToken ct)
+        CurrentUserService currentUser, EntitlementService entitlements, IConfiguration configuration, ISmsSender sms,
+        CancellationToken ct)
     {
         if (body.Frequency is not { } frequency) return ApiErrors.BadRequest("frequency is required");
         if (!Enum.IsDefined(frequency)) return ApiErrors.BadRequest("frequency must be NONE, AS_FOUND, DAILY or WEEKLY");
@@ -60,6 +64,15 @@ public static class RoofAlertEndpoints
         var homesAvailable = RoofLeadAccess.IsAllowed(user, entitlements.FreeForAll, configuration);
         if (body.Homes == true && !homesAvailable) return ApiErrors.Forbidden("Roof leads are not open to this account");
 
+        if (body.Text == true)
+        {
+            // A text goes only to a number its owner has confirmed and has not stopped.
+            if (!sms.Configured) return ApiErrors.Conflict("Text alerts are not available yet");
+            var phone = await db.UserPhones.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == user.Id, ct);
+            if (phone?.VerifiedAt is null) return ApiErrors.Conflict("Add and confirm a mobile number first");
+            if (phone.OptedOutAt is not null) return ApiErrors.Conflict("That number has replied STOP. Text START to our number first.");
+        }
+
         var now = DateTime.UtcNow;
         var preference = await db.RoofAlertPreferences.FirstOrDefaultAsync(p => p.UserId == user.Id, ct);
         if (preference is null)
@@ -69,12 +82,16 @@ public static class RoofAlertEndpoints
         }
         var posts = body.Posts ?? preference.Posts;
         var homes = (body.Homes ?? preference.Homes) && homesAvailable;
-        if (frequency != RoofAlertFrequency.None && !posts && !homes)
+        var text = body.Text ?? preference.Text;
+        if ((frequency != RoofAlertFrequency.None || text) && !posts && !homes)
             return ApiErrors.BadRequest("choose posts, homes or both");
 
         // Switched on: start from now, so the first alert is not a backlog of everything on the list.
         if (frequency != RoofAlertFrequency.None && (preference.Frequency == RoofAlertFrequency.None || preference.LastSentAt is null))
             preference.LastSentAt = RoofAlertService.Baseline(now);
+        if (text && (!preference.Text || preference.TextLastSentAt is null))
+            preference.TextLastSentAt = RoofAlertService.Baseline(now);
+        preference.Text = text;
         preference.Frequency = frequency;
         preference.Posts = posts;
         preference.Homes = homes;
@@ -82,6 +99,6 @@ public static class RoofAlertEndpoints
         preference.UpdatedAt = now;
         await db.SaveChangesAsync(ct);
         return Results.Ok(new RoofAlertDto(preference.Frequency, preference.Posts, preference.Homes,
-            preference.Zips, homesAvailable));
+            preference.Zips, homesAvailable, preference.Text));
     }
 }

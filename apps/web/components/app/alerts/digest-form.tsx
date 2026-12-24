@@ -16,7 +16,7 @@ const OPTIONS: Array<{ value: DigestFrequency; label: string; description: strin
   { value: "WEEKLY", label: "Weekly", icon: CalendarDays,
     description: "Monday mornings — a summary of the week’s opportunities." },
   { value: "NONE", label: "Off", icon: BellOff,
-    description: "No email digest. You can still check leads any time." },
+    description: "No fire protection digest. Roofing alerts are separate and are not changed by this." },
 ];
 
 const CONTENT_OPTIONS: Array<{ value: DigestContent; label: string; description: string }> = [

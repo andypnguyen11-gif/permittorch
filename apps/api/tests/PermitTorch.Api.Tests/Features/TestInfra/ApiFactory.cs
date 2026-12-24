@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.IdentityModel.Tokens;
 using PermitTorch.Api.Data;
 using Testcontainers.PostgreSql;
@@ -22,6 +23,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         .Build();
 
     public Action<IServiceCollection>? TestServices { get; init; }
+
+    /// <summary>Stands in for Twilio: every text the app sends is recorded here, none leaves.</summary>
+    public RecordingSms Sms { get; } = new();
 
     /// <summary>Host environment; "Testing" relaxes startup secret validation.</summary>
     public string EnvironmentName { get; init; } = "Testing";
@@ -72,6 +76,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("EMAIL_FROM", "digest@test.permittorch.local");
         builder.UseSetting("EMAIL_UNSUBSCRIBE_SECRET", "test-secret");
         builder.UseSetting("API_PUBLIC_URL", "https://api.test.permittorch.local");
+        builder.UseSetting("TWILIO_ACCOUNT_SID", "AC_test_unused");
+        builder.UseSetting("TWILIO_AUTH_TOKEN", RecordingSms.AuthToken);
+        builder.UseSetting("TWILIO_FROM", "+18335550100");
         builder.UseSetting("Digests:Enabled", "false");   // tests drive DigestService directly
         builder.UseSetting("Pipeline:Enabled", "false");  // no ingestion/health jobs racing test data
         builder.UseSetting("RateLimiting:GlobalPermitLimit", "100000");
@@ -92,6 +99,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                     NameClaimType = "sub",
                 };
             });
+            services.RemoveAll<PermitTorch.Api.Infrastructure.Sms.ISmsSender>();
+            services.AddSingleton<PermitTorch.Api.Infrastructure.Sms.ISmsSender>(Sms);
             TestServices?.Invoke(services);
         });
     }

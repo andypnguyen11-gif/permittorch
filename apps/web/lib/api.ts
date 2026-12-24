@@ -8,6 +8,7 @@ import type {
   EmailPreferences,
   RoofAlertPreferences,
   RoofAlertFrequency,
+  TextPhone,
   FeedbackInput,
   FireCategory,
   LeadDetail,
@@ -256,12 +257,34 @@ export async function getRoofAlerts(token: string): Promise<RoofAlertPreferences
   return apiFetch<RoofAlertPreferences>("/api/roof-alerts", {}, token);
 }
 
-export interface RoofAlertUpdate { frequency: RoofAlertFrequency; posts?: boolean; homes?: boolean; zips?: string[]; }
+export interface RoofAlertUpdate { frequency: RoofAlertFrequency; posts?: boolean; homes?: boolean; zips?: string[]; text?: boolean; }
 
 // What is left out keeps its saved value. The API answers with the alert as it now stands.
 export async function updateRoofAlerts(update: RoofAlertUpdate, token: string): Promise<RoofAlertPreferences> {
   if (isMock()) return (await fixtures()).updateRoofAlerts(update);
   return apiFetch<RoofAlertPreferences>("/api/roof-alerts", { method: "PUT", body: JSON.stringify(update) }, token);
+}
+
+export async function getTextPhone(token: string): Promise<TextPhone> {
+  if (isMock()) return (await fixtures()).getTextPhone();
+  return apiFetch<TextPhone>("/api/text-alerts/phone", {}, token);
+}
+
+// `consent` is the user ticking the box beside the text-message terms; the API refuses without it
+// and texts a 6-digit code to the number.
+export async function setTextPhone(phone: string, consent: boolean, token: string): Promise<TextPhone> {
+  if (isMock()) return (await fixtures()).setTextPhone(phone);
+  return apiFetch<TextPhone>("/api/text-alerts/phone", { method: "PUT", body: JSON.stringify({ phone, consent }) }, token);
+}
+
+export async function verifyTextPhone(code: string, token: string): Promise<TextPhone> {
+  if (isMock()) return (await fixtures()).verifyTextPhone(code);
+  return apiFetch<TextPhone>("/api/text-alerts/phone/verify", { method: "POST", body: JSON.stringify({ code }) }, token);
+}
+
+export async function removeTextPhone(token: string): Promise<TextPhone> {
+  if (isMock()) return (await fixtures()).removeTextPhone();
+  return apiFetch<TextPhone>("/api/text-alerts/phone", { method: "DELETE" }, token);
 }
 
 // The API records the agreement only when `version` is the one it holds as current (409 otherwise).
