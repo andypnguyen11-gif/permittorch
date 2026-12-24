@@ -115,6 +115,13 @@ export interface AccountMe {
 /** Which lists the digest carries. */
 export type DigestContent = "ALL" | "EARLY_PROJECTS" | "FIRE_LEADS";
 export interface EmailPreferences { frequency: DigestFrequency; marketSlugs: string[]; content?: DigestContent; }
+/** How often the roofing alert email goes out. AS_FOUND: within about an hour of a new lead. */
+export type RoofAlertFrequency = "NONE" | "AS_FOUND" | "DAILY" | "WEEKLY";
+/** A user's roofing alert. `zips` narrows the homes; empty means every ZIP on the list.
+ *  `homesAvailable` is false where roof leads are not open to the account. */
+export interface RoofAlertPreferences {
+  frequency: RoofAlertFrequency; posts: boolean; homes: boolean; zips: string[]; homesAvailable: boolean;
+}
 /** Which product a source or run feeds: fire permits, or the admin-only pre-sprinkler leads. */
 export type SourceFeed = "FIRE" | "PRE_SPRINKLER" | "EARLY_PROJECTS" | "ROOF_LEADS" | "SOCIAL_LEADS";
 export interface AdminSource {

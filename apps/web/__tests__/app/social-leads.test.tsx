@@ -89,8 +89,14 @@ describe("Social leads page", () => {
     spy.mockRestore();
   });
 
+  it("links the roofing tab to its alert settings", async () => {
+    render(await SocialLeadsPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole("link", { name: "Email me new leads" })).toHaveAttribute("href", "/app/alerts#roofing");
+  });
+
   it("offers no source filter and no roofing words on the fire tab, which reads one network", async () => {
     render(await SocialLeadsPage({ searchParams: Promise.resolve({ tab: "fire" }) }));
+    expect(screen.queryByRole("link", { name: "Email me new leads" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Source")).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Common words" })).not.toBeInTheDocument();
   });

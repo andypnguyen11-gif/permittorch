@@ -6,6 +6,8 @@ import type {
   DigestContent,
   DigestFrequency,
   EmailPreferences,
+  RoofAlertPreferences,
+  RoofAlertFrequency,
   FeedbackInput,
   FireCategory,
   LeadDetail,
@@ -247,6 +249,19 @@ export async function updateEmailPreferences(
     { method: "PUT", body: JSON.stringify({ frequency, marketSlugs, content }) },
     token,
   );
+}
+
+export async function getRoofAlerts(token: string): Promise<RoofAlertPreferences> {
+  if (isMock()) return (await fixtures()).getRoofAlerts();
+  return apiFetch<RoofAlertPreferences>("/api/roof-alerts", {}, token);
+}
+
+export interface RoofAlertUpdate { frequency: RoofAlertFrequency; posts?: boolean; homes?: boolean; zips?: string[]; }
+
+// What is left out keeps its saved value. The API answers with the alert as it now stands.
+export async function updateRoofAlerts(update: RoofAlertUpdate, token: string): Promise<RoofAlertPreferences> {
+  if (isMock()) return (await fixtures()).updateRoofAlerts(update);
+  return apiFetch<RoofAlertPreferences>("/api/roof-alerts", { method: "PUT", body: JSON.stringify(update) }, token);
 }
 
 // The API records the agreement only when `version` is the one it holds as current (409 otherwise).

@@ -9,6 +9,7 @@ import {
 } from "@/components/app/roof-leads/query";
 import { NewRoofList, RoofHomeList } from "@/components/app/roof-leads/roof-lists";
 import { RoofExportButton } from "@/components/app/roof-leads/roof-export-button";
+import { RoofAlertLink } from "@/components/app/alerts/roof-alert-link";
 import { formatRelative } from "@/components/app/format";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -68,12 +69,13 @@ export default async function RoofLeadsPage({ searchParams }: { searchParams: Pr
             {res.overview.sources.length > 0 && <> · {res.overview.sources.map((s) => s.label).join(" · ")}</>}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm text-stone-500">
             <span className="font-semibold text-stone-900 tabular-nums">{page.total.toLocaleString("en-US")}</span>{" "}
             {query.tab === "new" ? (page.total === 1 ? "roofing job" : "roofing jobs") : (page.total === 1 ? "home" : "homes")}
           </p>
           <RoofExportButton query={query} />
+          <RoofAlertLink />
         </div>
       </div>
 

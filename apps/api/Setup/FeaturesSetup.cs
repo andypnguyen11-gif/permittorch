@@ -156,6 +156,7 @@ public static class FeaturesSetup
                 "Bearer", configuration["RESEND_API_KEY"] ?? "");
         });
         services.AddScoped<DigestService>();
+        services.AddScoped<PermitTorch.Api.Features.RoofAlerts.RoofAlertService>();
         services.AddScoped<FeedbackNotifier>();
         services.AddHostedService<DigestBackgroundService>();
 

@@ -9,6 +9,7 @@ import { SocialLeadList } from "@/components/app/social-leads/social-lead-list";
 import { formatRelative } from "@/components/app/format";
 import { Button } from "@/components/ui/button";
 import { FilterLink } from "@/components/app/filter-link";
+import { RoofAlertLink } from "@/components/app/alerts/roof-alert-link";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Social leads" };
@@ -43,10 +44,13 @@ export default async function SocialLeadsPage({ searchParams }: { searchParams: 
             {res.lastCheckedAt ? `Checked ${formatRelative(res.lastCheckedAt)}` : "Not checked yet"}
           </p>
         </div>
-        <p className="text-sm text-stone-500">
-          <span className="font-semibold text-stone-900 tabular-nums">{res.total.toLocaleString("en-US")}</span>{" "}
-          {res.total === 1 ? "post" : "posts"}
-        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-stone-500">
+            <span className="font-semibold text-stone-900 tabular-nums">{res.total.toLocaleString("en-US")}</span>{" "}
+            {res.total === 1 ? "post" : "posts"}
+          </p>
+          {query.trade === "ROOFING" && <RoofAlertLink />}
+        </div>
       </div>
 
       <nav aria-label="Trades" className="flex gap-1 border-b border-border">

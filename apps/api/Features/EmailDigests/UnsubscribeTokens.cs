@@ -7,11 +7,13 @@ namespace PermitTorch.Api.Features.EmailDigests;
 
 /// <summary>Signed one-click unsubscribe links:
 /// t = Base64Url(HMAC-SHA256(EMAIL_UNSUBSCRIBE_SECRET, k + ":" + id)).
-/// k is "sub" (subscriber digest, id = AppUser.Id) or "sample" (id = SampleLeadRequest.Id).</summary>
+/// k is "sub" (subscriber digest, id = AppUser.Id), "sample" (id = SampleLeadRequest.Id) or
+/// "roof" (roofing alerts, id = AppUser.Id).</summary>
 public sealed class UnsubscribeTokens(IOptions<EmailOptions> options)
 {
     public const string SubscriberKind = "sub";
     public const string SampleKind = "sample";
+    public const string RoofKind = "roof";
 
     public string Sign(string kind, Guid id)
     {
