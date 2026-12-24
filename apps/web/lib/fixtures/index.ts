@@ -9,7 +9,7 @@ import type {
   AccountMe, AdminSource, DigestFrequency, EarlyProject, EarlyProjectsResponse, EmailPreferences, FeedbackInput, LeadDetail, LeadsResponse,
   Market, Paged, PlanTier, PreSprinklerLead, PreSprinklerMarket, Removal, RemovalPreview, RemovalRecord,
   SavedLeadItem, SavedLeadStatus, ScraperRunSummary, LeadOutcomeReport,
-  NewRoof, RoofAlertPreferences, RoofHome, RoofOutcome, RoofOverview, SocialLeadsResponse,
+  NewRoof, RoofAlertPreferences, TextPhone, RoofHome, RoofOutcome, RoofOverview, SocialLeadsResponse,
 } from "@permittorch/types";
 import {
   ApiError, type CreateRemovalInput, type EarlyProjectsQuery, type LeadsExport, type LeadsQuery, type PreSprinklerQuery,
@@ -88,6 +88,14 @@ export async function getRoofAlerts(): Promise<RoofAlertPreferences> {
 export async function updateRoofAlerts(update: RoofAlertUpdate): Promise<RoofAlertPreferences> {
   return { posts: true, homes: true, zips: [], homesAvailable: true, ...update };
 }
+const mockPhone = (phone: string | null, verified: boolean): TextPhone =>
+  ({ available: true, phone, verified, optedOut: false, from: "(833) 555-0100" });
+export async function getTextPhone(): Promise<TextPhone> { return mockPhone(null, false); }
+export async function setTextPhone(phone: string): Promise<TextPhone> {
+  return mockPhone(`(•••) •••-${phone.replace(/\D/g, "").slice(-4)}`, false);
+}
+export async function verifyTextPhone(_code: string): Promise<TextPhone> { return mockPhone("(•••) •••-0142", true); }
+export async function removeTextPhone(): Promise<TextPhone> { return mockPhone(null, false); }
 export async function acceptTerms(_version: string): Promise<void> { /* mock no-op */ }
 // Mock mode accepts the sample-lead form as a no-op success.
 export async function submitFeedback(_input: FeedbackInput): Promise<void> {}

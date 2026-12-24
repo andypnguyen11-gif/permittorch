@@ -27,6 +27,7 @@ const COLUMNS = [
     links: [
       { label: "Terms of Service", href: "/terms" },
       { label: "Privacy Policy", href: "/privacy" },
+      { label: "Text Message Terms", href: "/text-terms" },
     ],
   },
 ];

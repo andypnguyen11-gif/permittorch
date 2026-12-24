@@ -1,11 +1,12 @@
 "use client";
 import { useState } from "react";
 import { toast } from "sonner";
-import type { RoofAlertFrequency, RoofAlertPreferences } from "@permittorch/types";
+import type { RoofAlertFrequency, RoofAlertPreferences, TextPhone } from "@permittorch/types";
 import { updateRoofAlerts, type RoofAlertUpdate } from "@/lib/api";
 import { useApiToken } from "@/components/app/use-api-token";
 import { reportMutationError } from "@/components/app/sign-out";
 import { Button } from "@/components/ui/button";
+import { TextAlertSection } from "@/components/app/alerts/text-alert-section";
 
 const FREQUENCIES: Array<{ value: RoofAlertFrequency; label: string; description: string }> = [
   { value: "AS_FOUND", label: "As soon as found",
@@ -37,15 +38,16 @@ const row = "flex cursor-pointer items-start gap-3 rounded-lg border border-bord
 /**
  * The roofing alert email: how often, what it carries, and which ZIP codes its homes come from.
  * Every choice saves right away; the ZIP codes save with their button. Homes are only offered
- * where roof leads are open to the account, which the API decides.
+ * where roof leads are open to the account, which the API decides. With `phone`, the same leads
+ * can also come as a text message, which has its own switch and does not need the email on.
  */
-export function RoofAlertForm({ initial }: { initial: RoofAlertPreferences }) {
+export function RoofAlertForm({ initial, phone }: { initial: RoofAlertPreferences; phone?: TextPhone }) {
   const getToken = useApiToken();
   const [saved, setSaved] = useState(initial);
   const [zipText, setZipText] = useState(initial.zips.join(", "));
   const [zipError, setZipError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const on = saved.frequency !== "NONE";
+  const on = saved.frequency !== "NONE" || saved.text === true;
 
   const save = async (change: Partial<RoofAlertUpdate>, message: string) => {
     if (saving) return;
@@ -118,7 +120,7 @@ export function RoofAlertForm({ initial }: { initial: RoofAlertPreferences }) {
           <span>
             <span className="block font-medium text-stone-900">Posts asking for a roofer</span>
             <span className="block text-stone-500">
-              New public posts in Social leads. The email says where and when; the post itself is in PermitTorch.
+              New public posts in Social leads. An alert says where and when; the post itself is in PermitTorch.
             </span>
           </span>
         </label>
@@ -153,6 +155,16 @@ export function RoofAlertForm({ initial }: { initial: RoofAlertPreferences }) {
             {zipError ?? "Leave empty for every ZIP code on the list."}
           </p>
         </form>
+      )}
+
+      {phone && (
+        <TextAlertSection initial={phone} text={saved.text === true} saving={saving}
+          onText={(value) => {
+            // Nothing ticked would be a text about nothing: switching on brings posts back.
+            const empty = value && !saved.posts && !saved.homes;
+            return save(empty ? { text: value, posts: true } : { text: value },
+              value ? "Roofing texts on" : "Roofing texts turned off");
+          }} />
       )}
     </div>
   );

@@ -77,6 +77,7 @@ const SECTIONS: LegalSection[] = [
     body: [
       "Paid plans are billed monthly in advance through Stripe. You may cancel at any time from your billing portal; access continues through the end of the paid period. Fees are non-refundable except where required by law.",
       "Your subscription entitles the users on your organization to the markets on your plan.",
+      "Text alerts are optional. If you turn them on, the Text Message Terms at permittorch.com/text-terms also apply. Message and data rates may apply, and you can reply STOP to any text to end them.",
     ],
   },
   {

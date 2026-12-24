@@ -343,6 +343,25 @@ describe("lib/api email preferences", () => {
     expect(init.method).toBe("PUT");
     expect(JSON.parse(init.body as string)).toEqual({ frequency: "DAILY", homes: false });
   });
+  it("adds, confirms and removes the mobile number for text alerts", async () => {
+    const phone = { available: true, phone: "(•••) •••-0142", verified: false, optedOut: false, from: "(833) 555-0100" };
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(phone), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const api = await import("@/lib/api");
+
+    expect(await api.getTextPhone("tok_123")).toEqual(phone);
+    await api.setTextPhone("(713) 555-0142", true, "tok_123");
+    await api.verifyTextPhone("123456", "tok_123");
+    await api.removeTextPhone("tok_123");
+
+    const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map(([url, init]) => `${init.method ?? "GET"} ${url}`)).toEqual([
+      "GET http://api.test/api/text-alerts/phone", "PUT http://api.test/api/text-alerts/phone",
+      "POST http://api.test/api/text-alerts/phone/verify", "DELETE http://api.test/api/text-alerts/phone",
+    ]);
+    expect(JSON.parse(calls[1][1].body as string)).toEqual({ phone: "(713) 555-0142", consent: true });
+    expect(JSON.parse(calls[2][1].body as string)).toEqual({ code: "123456" });
+  });
   describe("submitFeedback", () => {
     const input = { type: "DATA_REQUEST" as const, message: "Add Austin", pagePath: "/app/leads" };
 

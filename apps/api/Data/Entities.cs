@@ -284,6 +284,28 @@ public class RoofAlertPreference
     public List<string> Zips { get; set; } = new();
     /// <summary>Leads first seen up to this instant have been covered by an alert.</summary>
     public DateTime? LastSentAt { get; set; }
+    /// <summary>Also send a text message, to the user's confirmed mobile number.</summary>
+    public bool Text { get; set; }
+    /// <summary>Leads first seen up to this instant have been covered by a text.</summary>
+    public DateTime? TextLastSentAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}
+
+/// <summary>A user's own mobile number for text alerts, given by them with their consent and
+/// confirmed with a code sent to it. Never a number from a permit record, and never logged.</summary>
+public class UserPhone
+{
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public string Phone { get; set; } = null!;             // E.164, US only: +1XXXXXXXXXX
+    public DateTime ConsentAt { get; set; }                // when the user agreed to be texted
+    public DateTime? VerifiedAt { get; set; }              // null until the code is entered
+    public DateTime? OptedOutAt { get; set; }              // replied STOP; cleared by START
+    public string? CodeHash { get; set; }                  // SHA-256 of the pending code, never the code
+    public DateTime? CodeExpiresAt { get; set; }
+    public int CodeAttempts { get; set; }
+    public DateTime? CodeWindowStartedAt { get; set; }     // codes are limited per hour
+    public int CodesInWindow { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
 

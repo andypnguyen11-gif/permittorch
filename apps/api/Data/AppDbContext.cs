@@ -36,6 +36,7 @@ public class AppDbContext : DbContext
     public DbSet<RoofLeadOutcome> RoofLeadOutcomes => Set<RoofLeadOutcome>();
     public DbSet<RoofOptOut> RoofOptOuts => Set<RoofOptOut>();
     public DbSet<RoofAlertPreference> RoofAlertPreferences => Set<RoofAlertPreference>();
+    public DbSet<UserPhone> UserPhones => Set<UserPhone>();
     public DbSet<SocialLead> SocialLeads => Set<SocialLead>();
     public DbSet<SocialLeadSignal> SocialLeadSignals => Set<SocialLeadSignal>();
     public DbSet<SocialLeadRemoval> SocialLeadRemovals => Set<SocialLeadRemoval>();
@@ -140,6 +141,16 @@ public class AppDbContext : DbContext
             e.ToTable("roof_alert_preferences");
             e.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(p => p.UserId).IsUnique();
+        });
+
+        modelBuilder.Entity<UserPhone>(e =>
+        {
+            e.ToTable("user_phones");
+            e.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(p => p.UserId).IsUnique();
+            e.HasIndex(p => p.Phone);                      // a STOP reply is matched by number
+            e.Property(p => p.Phone).HasMaxLength(16);
+            e.Property(p => p.CodeHash).HasMaxLength(64);
         });
 
         modelBuilder.Entity<EmailPreferenceMarket>(e =>

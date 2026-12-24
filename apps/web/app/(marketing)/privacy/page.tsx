@@ -20,6 +20,7 @@ const SECTIONS: LegalSection[] = [
       "Sample-lead requests — name, work email, company, and market — when you request free sample leads from our marketing pages.",
       "Product usage analytics, collected through PostHog, to understand how the product is used and to improve it.",
       "A record of the version of our terms you agreed to, and when.",
+      "Your mobile number, if you choose to add one for text alerts, with a record of when you agreed to be texted. Text alerts are optional.",
     ],
   },
   {
@@ -50,6 +51,7 @@ const SECTIONS: LegalSection[] = [
     heading: "4. How we use customers’ information",
     body: [
       "We use the information we collect from customers to operate the service, send the digests and sample leads they request, process payments, and improve the product.",
+      "If you add a mobile number, we use it only to text you the confirmation code and the alerts you asked for. We do not share your number, or your agreement to be texted, with anyone for their own marketing. Reply STOP to any text, or remove the number under Alerts, and the texts end.",
       "We do not sell our customers’ personal information. Permit records are different: access to them is what our customers pay for, as section 2 explains.",
       "Feedback you send from the app is stored with your account and used only to read and reply to it.",
     ],
@@ -57,7 +59,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "5. Service providers",
     body: [
-      "We share information only with the service providers that help us run PermitTorch, and only what each one needs to do its job: Firebase Authentication for sign-in (email/password or Google), Stripe for billing, Resend for transactional and digest email, PostHog for analytics, and our hosting providers.",
+      "We share information only with the service providers that help us run PermitTorch, and only what each one needs to do its job: Firebase Authentication for sign-in (email/password or Google), Stripe for billing, Resend for transactional and digest email, Twilio for text alerts, PostHog for analytics, and our hosting providers.",
     ],
   },
   {

@@ -118,9 +118,16 @@ export interface EmailPreferences { frequency: DigestFrequency; marketSlugs: str
 /** How often the roofing alert email goes out. AS_FOUND: within about an hour of a new lead. */
 export type RoofAlertFrequency = "NONE" | "AS_FOUND" | "DAILY" | "WEEKLY";
 /** A user's roofing alert. `zips` narrows the homes; empty means every ZIP on the list.
- *  `homesAvailable` is false where roof leads are not open to the account. */
+ *  `homesAvailable` is false where roof leads are not open to the account.
+ *  `text`: the same leads also go to the user's confirmed mobile number as a text message. */
 export interface RoofAlertPreferences {
   frequency: RoofAlertFrequency; posts: boolean; homes: boolean; zips: string[]; homesAvailable: boolean;
+  text?: boolean;
+}
+/** A user's own mobile number for text alerts. `available` is false until text messages are
+ *  switched on for the deployment. `phone` is masked, `from` is the number texts come from. */
+export interface TextPhone {
+  available: boolean; phone: string | null; verified: boolean; optedOut: boolean; from: string | null;
 }
 /** Which product a source or run feeds: fire permits, or the admin-only pre-sprinkler leads. */
 export type SourceFeed = "FIRE" | "PRE_SPRINKLER" | "EARLY_PROJECTS" | "ROOF_LEADS" | "SOCIAL_LEADS";

@@ -5,16 +5,18 @@ using PermitTorch.Api.Features.Auth;
 using PermitTorch.Api.Features.EmailDigests;
 using PermitTorch.Api.Features.RoofLeads;
 using PermitTorch.Api.Features.SocialLeads;
+using PermitTorch.Api.Infrastructure.Sms;
 
 namespace PermitTorch.Api.Features.RoofAlerts;
 
-/// <summary>One roofing alert sweep. Each user is processed alone: a failure is logged and the sweep
-/// moves on. An alert covers leads first seen after the last one and at least Settle ago, so a lead
+/// <summary>One roofing alert sweep, email then text. Each user is processed alone: a failure is logged and the sweep
+/// moves on; the email and the text keep separate places, so one failing never holds the other back. An alert covers leads first seen after the last one and at least Settle ago, so a lead
 /// stamped while its run was still being saved is neither missed nor sent twice. Logs carry ids
-/// only, never email addresses.</summary>
+/// only, never email addresses or phone numbers.</summary>
 public sealed class RoofAlertService(
     AppDbContext db, EntitlementService entitlements, ResendEmailClient email, UnsubscribeTokens unsubscribe,
-    IOptions<EmailOptions> options, IConfiguration configuration, ILogger<RoofAlertService> logger)
+    IOptions<EmailOptions> options, IConfiguration configuration, ILogger<RoofAlertService> logger,
+    ISmsSender sms, IOptions<SmsOptions> smsOptions)
 {
     public static readonly TimeSpan Settle = TimeSpan.FromMinutes(15);
 
@@ -27,7 +29,7 @@ public sealed class RoofAlertService(
     public async Task RunOnceAsync(DateTime nowUtc, CancellationToken ct)
     {
         var ids = await db.RoofAlertPreferences
-            .Where(p => p.Frequency != RoofAlertFrequency.None)
+            .Where(p => p.Frequency != RoofAlertFrequency.None || p.Text)
             .OrderBy(p => p.UserId)
             .Select(p => p.Id)
             .ToListAsync(ct);
@@ -41,6 +43,17 @@ public sealed class RoofAlertService(
             {
                 db.ChangeTracker.Clear();   // drop this user's unsaved state; keep sweeping
                 logger.LogError(exception, "Roofing alert failed for preference {PreferenceId}; will retry next sweep", id);
+            }
+            try
+            {
+                await ProcessTextAsync(id, nowUtc, ct);
+            }
+            catch (Exception exception) when (!ct.IsCancellationRequested)
+            {
+                db.ChangeTracker.Clear();
+                // The exception itself is left out: an HTTP failure can carry the request, and so the number.
+                logger.LogError("Roofing text failed for preference {PreferenceId} ({Error}); will retry next sweep",
+                    id, exception is SmsSendException ? exception.Message : exception.GetType().Name);
             }
         }
     }
@@ -127,6 +140,56 @@ public sealed class RoofAlertService(
 
         // The email is out: persist progress even if the sweep is being cancelled.
         preference.LastSentAt = until;
+        await db.SaveChangesAsync(CancellationToken.None);
+    }
+
+    /// <summary>The same leads as the email, counted, as one text to the user's confirmed number.
+    /// Sent only in the daytime window: outside it the alert keeps its place, so the morning text
+    /// covers the night.</summary>
+    private async Task ProcessTextAsync(Guid preferenceId, DateTime nowUtc, CancellationToken ct)
+    {
+        if (!sms.Configured) return;
+        var preference = await db.RoofAlertPreferences.FirstOrDefaultAsync(p => p.Id == preferenceId, ct);
+        if (preference is null || !preference.Text) return;
+        var until = nowUtc - Settle;
+        if (preference.TextLastSentAt is not { } since)
+        {
+            preference.TextLastSentAt = until;
+            await db.SaveChangesAsync(CancellationToken.None);
+            return;
+        }
+        if (until <= since || !SmsHours.IsOpen(nowUtc, smsOptions.Value)) return;
+
+        var user = await db.AppUsers.FirstOrDefaultAsync(u => u.Id == preference.UserId, ct);
+        if (user is null) return;
+        var phone = await db.UserPhones.FirstOrDefaultAsync(p => p.UserId == user.Id, ct);
+        var posts = 0;
+        var homes = 0;
+        // A number that is unconfirmed or has replied STOP gets nothing, now or as a backlog later.
+        if (phone is { VerifiedAt: not null, OptedOutAt: null })
+        {
+            if (preference.Posts)
+                posts = await NewPosts(db.SocialLeads, SocialAreas.From(configuration), since, until, nowUtc).CountAsync(ct);
+            if (preference.Homes && RoofLeadAccess.IsAllowed(user, entitlements.FreeForAll, configuration))
+                homes = await NewHomes(RoofLeadsEndpoints.Scoped(db, configuration), preference.Zips, since, until,
+                    DateOnly.FromDateTime(nowUtc)).CountAsync(ct);
+        }
+        if (posts > 0 || homes > 0)
+        {
+            try
+            {
+                await sms.SendAsync(phone!.Phone, RoofAlertTextBuilder.Body(posts, homes, options.Value.WebOrigin), ct);
+                logger.LogInformation("Roofing text sent to user {UserId}: {Posts} posts, {Homes} homes", user.Id, posts, homes);
+            }
+            catch (SmsSendException exception) when (exception.OptedOut)
+            {
+                // The carrier knows of a STOP we were not told about: record it and send no more.
+                phone!.OptedOutAt = nowUtc;
+                logger.LogInformation("Roofing text refused for user {UserId}: the number has opted out", user.Id);
+            }
+        }
+        // The text is out (or there was nothing to send): persist progress even if the sweep is being cancelled.
+        preference.TextLastSentAt = until;
         await db.SaveChangesAsync(CancellationToken.None);
     }
 
