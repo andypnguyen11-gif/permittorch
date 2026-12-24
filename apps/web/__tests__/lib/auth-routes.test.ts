@@ -6,7 +6,7 @@ describe("locked public routes", () => {
     "/", "/pricing", "/how-it-works", "/fire-protection-leads", "/fire-protection-leads/texas",
     "/fire-sprinkler-leads", "/fire-alarm-leads", "/locations", "/locations/texas/austin",
     "/blog", "/blog/post-1", "/login", "/login/reset", "/signup", "/api/login", "/api/logout", "/api/anything",
-    "/terms", "/privacy",
+    "/terms", "/privacy", "/text-terms",
     "/opengraph-image", "/opengraph-image-abc123", "/icon", "/icon.png", "/icon0", "/apple-icon",
     "/apple-icon.png", "/og-image.png", "/icon-abc123.png", "/apple-icon1.png", "/opengraph-image.png",
     "/opengraph-image-abc123.jpg",
