@@ -35,6 +35,7 @@ public class AppDbContext : DbContext
     public DbSet<RoofLeadSignal> RoofLeadSignals => Set<RoofLeadSignal>();
     public DbSet<RoofLeadOutcome> RoofLeadOutcomes => Set<RoofLeadOutcome>();
     public DbSet<RoofOptOut> RoofOptOuts => Set<RoofOptOut>();
+    public DbSet<RoofAlertPreference> RoofAlertPreferences => Set<RoofAlertPreference>();
     public DbSet<SocialLead> SocialLeads => Set<SocialLead>();
     public DbSet<SocialLeadSignal> SocialLeadSignals => Set<SocialLeadSignal>();
     public DbSet<SocialLeadRemoval> SocialLeadRemovals => Set<SocialLeadRemoval>();
@@ -131,6 +132,13 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<EmailPreference>(e =>
         {
             e.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId);
+            e.HasIndex(p => p.UserId).IsUnique();
+        });
+
+        modelBuilder.Entity<RoofAlertPreference>(e =>
+        {
+            e.ToTable("roof_alert_preferences");
+            e.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(p => p.UserId).IsUnique();
         });
 

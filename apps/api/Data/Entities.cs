@@ -271,6 +271,22 @@ public class EmailPreferenceMarket                         // join: digest marke
     public Guid MarketId { get; set; }
 }
 
+/// <summary>A user's roofing alert: an email about new posts asking for a roofer and homes newly
+/// listed with an aging roof. Kept apart from the fire digest, which is chosen by market.</summary>
+public class RoofAlertPreference
+{
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public RoofAlertFrequency Frequency { get; set; }
+    public bool Posts { get; set; }                        // new posts asking for a roofer
+    public bool Homes { get; set; }                        // homes newly listed with an aging roof
+    /// <summary>Homes only in these ZIP codes; empty means every ZIP on the list.</summary>
+    public List<string> Zips { get; set; } = new();
+    /// <summary>Leads first seen up to this instant have been covered by an alert.</summary>
+    public DateTime? LastSentAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}
+
 public class SampleLeadRequest                             // marketing lead magnet capture
 {
     public Guid Id { get; set; }

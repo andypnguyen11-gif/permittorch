@@ -556,6 +556,23 @@ feed need a login and are not read.
 - **Standing:** Nextdoor's robots.txt asks unnamed crawlers to stay out and its terms forbid automated
   collection, as Facebook's do. The owner asked for this feed on 2026-12-23.
 
+## Roofing alerts (email)
+
+A signed-in user switches these on under Alerts, or from the "Email me new leads" link on Roof leads and on
+the roofing tab of Social leads. They need no setting of their own: they send through the same Resend key
+and hourly sweep as the fire digest, and `Digests:Enabled=false` turns both off.
+
+- The email carries new posts asking for a roofer (where, when and the post's tags, never its text or its
+  link, so a post taken down or past its 60 days is gone everywhere) and homes newly listed with a roof
+  date 15 or more years back, optionally only in chosen ZIP codes. Homes go only to an account roof leads
+  are open to.
+- "As soon as found" sends on the first hourly sweep after a run is read, so within about an hour and
+  fifteen minutes of the scraper finishing. Daily sends after 12:00 UTC, weekly after Monday 12:00 UTC.
+- An alert starts from the moment it is switched on. Each one has its own unsubscribe link, which turns
+  off roofing alerts only.
+- To see who has them on: `select frequency, posts, homes, zips, last_sent_at from roof_alert_preferences`.
+  The api log line is "Roofing alert sent to user".
+
 ## Stale-source alert
 
 When an active source stays stale for 12 hours past its window, the API emails

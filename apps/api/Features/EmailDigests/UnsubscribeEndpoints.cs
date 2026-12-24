@@ -53,6 +53,15 @@ public static class UnsubscribeEndpoints
                 await db.SaveChangesAsync(ct);
             }
         }
+        else if (k == UnsubscribeTokens.RoofKind)
+        {
+            var alert = await db.RoofAlertPreferences.FirstOrDefaultAsync(p => p.UserId == parsedId, ct);
+            if (alert is not null && alert.Frequency != RoofAlertFrequency.None)
+            {
+                alert.Frequency = RoofAlertFrequency.None;
+                await db.SaveChangesAsync(ct);
+            }
+        }
         else
         {
             await db.SampleLeadRequests.Where(r => r.Id == parsedId).ExecuteDeleteAsync(ct);
@@ -68,7 +77,7 @@ public static class UnsubscribeEndpoints
     private static (int Status, string? Error, Guid Id) Validate(string? kind, string? rawId, string? token,
         UnsubscribeTokens tokens)
     {
-        if (kind is not (UnsubscribeTokens.SubscriberKind or UnsubscribeTokens.SampleKind)
+        if (kind is not (UnsubscribeTokens.SubscriberKind or UnsubscribeTokens.SampleKind or UnsubscribeTokens.RoofKind)
             || !Guid.TryParse(rawId, out var id) || string.IsNullOrEmpty(token) || token.Length > 128)
             return (StatusCodes.Status400BadRequest, "Invalid unsubscribe link", Guid.Empty);
         if (!tokens.IsValid(kind, id, token))

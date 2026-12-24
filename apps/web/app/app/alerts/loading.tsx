@@ -20,6 +20,7 @@ export default function AlertsLoading() {
         ))}
       </div>
       <Skeleton className="h-40 rounded-xl" />
+      <Skeleton className="h-64 rounded-xl" />
     </div>
   );
 }

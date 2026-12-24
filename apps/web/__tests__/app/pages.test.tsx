@@ -64,6 +64,19 @@ describe("/app/alerts", () => {
   });
 });
 
+describe("/app/alerts roofing alerts", () => {
+  it("offers the roofing alert with its saved choice and a way to jump to it", async () => {
+    const alerts = vi.spyOn(api, "getRoofAlerts").mockResolvedValue(
+      { frequency: "AS_FOUND", posts: true, homes: true, zips: ["77550"], homesAvailable: true });
+    render(await AlertsPage());
+    expect(screen.getByRole("heading", { name: "Roofing alerts" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Roofing alerts" })).toHaveAttribute("href", "#roofing");
+    expect(screen.getByRole("radio", { name: /As soon as found/ })).toBeChecked();
+    expect(screen.getByLabelText(/Only homes in these ZIP codes/)).toHaveValue("77550");
+    alerts.mockRestore();
+  });
+});
+
 describe("/app/alerts market picker", () => {
   it("lists the user's markets with the saved digest markets checked", async () => {
     render(await AlertsPage());

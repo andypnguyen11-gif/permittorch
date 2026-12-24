@@ -9,11 +9,11 @@ import type {
   AccountMe, AdminSource, DigestFrequency, EarlyProject, EarlyProjectsResponse, EmailPreferences, FeedbackInput, LeadDetail, LeadsResponse,
   Market, Paged, PlanTier, PreSprinklerLead, PreSprinklerMarket, Removal, RemovalPreview, RemovalRecord,
   SavedLeadItem, SavedLeadStatus, ScraperRunSummary, LeadOutcomeReport,
-  NewRoof, RoofHome, RoofOutcome, RoofOverview, SocialLeadsResponse,
+  NewRoof, RoofAlertPreferences, RoofHome, RoofOutcome, RoofOverview, SocialLeadsResponse,
 } from "@permittorch/types";
 import {
   ApiError, type CreateRemovalInput, type EarlyProjectsQuery, type LeadsExport, type LeadsQuery, type PreSprinklerQuery,
-  type NewRoofsQuery, type RoofHomesQuery, type SocialLeadsQuery,
+  type NewRoofsQuery, type RoofAlertUpdate, type RoofHomesQuery, type SocialLeadsQuery,
 } from "@/lib/api";
 import { mockLeads, mockLeadsResponse, mockLeadDetail } from "./leads";
 import { mockSavedLeads } from "./saved";
@@ -82,6 +82,12 @@ export async function getEmailPreferences(): Promise<EmailPreferences> {
   return { frequency: mockAccountMe.digestFrequency, marketSlugs: [mockAccountMarkets[0].slug] };
 }
 export async function updateEmailPreferences(_frequency: DigestFrequency, _marketSlugs?: string[]): Promise<void> { /* mock no-op */ }
+export async function getRoofAlerts(): Promise<RoofAlertPreferences> {
+  return { frequency: "NONE", posts: true, homes: true, zips: [], homesAvailable: true };
+}
+export async function updateRoofAlerts(update: RoofAlertUpdate): Promise<RoofAlertPreferences> {
+  return { posts: true, homes: true, zips: [], homesAvailable: true, ...update };
+}
 export async function acceptTerms(_version: string): Promise<void> { /* mock no-op */ }
 // Mock mode accepts the sample-lead form as a no-op success.
 export async function submitFeedback(_input: FeedbackInput): Promise<void> {}

@@ -37,6 +37,17 @@ public sealed class DigestBackgroundService(
                 {
                     logger.LogError(exception, "Digest sweep failed; retrying next hour");
                 }
+                // Roofing alerts: their own sweep, so a fire digest failure never holds them back.
+                try
+                {
+                    using var scope = scopeFactory.CreateScope();
+                    await scope.ServiceProvider.GetRequiredService<RoofAlerts.RoofAlertService>()
+                        .RunOnceAsync(DateTime.UtcNow, stoppingToken);
+                }
+                catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
+                {
+                    logger.LogError(exception, "Roofing alert sweep failed; retrying next hour");
+                }
                 // Separate from digests so a failure in one never skips the other.
                 try
                 {

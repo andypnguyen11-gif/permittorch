@@ -328,6 +328,21 @@ describe("lib/api email preferences", () => {
     expect(JSON.parse((fetchMock.mock.calls[2] as unknown as [string, RequestInit])[1].body as string))
       .toEqual({ frequency: "DAILY", content: "EARLY_PROJECTS" });
   });
+  it("reads and saves the roofing alert, sending only what changed", async () => {
+    const saved = { frequency: "DAILY", posts: true, homes: false, zips: ["77550"], homesAvailable: true };
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(saved), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const api = await import("@/lib/api");
+
+    expect(await api.getRoofAlerts("tok_123")).toEqual(saved);
+    expect(await api.updateRoofAlerts({ frequency: "DAILY", homes: false }, "tok_123")).toEqual(saved);
+
+    expect((fetchMock.mock.calls[0] as unknown as [string])[0]).toBe("http://api.test/api/roof-alerts");
+    const [url, init] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+    expect(url).toBe("http://api.test/api/roof-alerts");
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(init.body as string)).toEqual({ frequency: "DAILY", homes: false });
+  });
   describe("submitFeedback", () => {
     const input = { type: "DATA_REQUEST" as const, message: "Add Austin", pagePath: "/app/leads" };
 
