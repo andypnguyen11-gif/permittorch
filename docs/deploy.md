@@ -538,9 +538,13 @@ feed need a login and are not read.
   sitemaps every 30 days (497 files, about 6 minutes) and kept in the key-value store
   `nextdoor-public-posts-state`. Each run reads pages never read, pages with a neighbor post in the last 180
   days, and a quarter of the quiet rest.
-- **Pace:** Nextdoor allows about 50 business pages an hour from one address, then answers 429 for an hour.
-  The task therefore runs through Apify proxy, a new address per request. A run refused on most requests
-  stops and fails; the pages it did not read go first next run.
+- **Pace and cost:** Nextdoor throttles each address (429, "wait 3600 seconds"). Through Apify's shared
+  datacenter pool (30 addresses on this plan) that came after about 465 pages. The task's first try goes
+  through that pool; a refused request is tried again on a residential address (`residentialFallback`, about
+  55 KB a page). Measured 2026-12-24: the first full run read 1,832 pages in an hour with none failed, 26 MB
+  of residential traffic, $0.32 in all, and delivered 144 neighbor posts of the last 60 days, of which the
+  API kept 25 as roofing requests. Later runs read fewer pages. When 30 of the last 40 pages are refused the
+  run stops and exits normally; the pages it did not read go first next run.
 - **In the API:** a Nextdoor post id is stored as `nd:<number>`. The post's place label ("Katy, TX") decides
   its area; the same `SocialPostClassifier` decides whether it is a lead. The author shows as "A neighbor".
   The link is `nextdoor.com/p/<id>` for an ask post, otherwise `nextdoor.com/news_feed/?post=<number>`, which

@@ -122,6 +122,40 @@ public class SocialPostClassifierTests
     [InlineData("Is there going to be hail tonight? I need to cover my truck")]              // no roof work
     public void Praise_for_a_contractor_and_other_topics_are_not_requests(string message) =>
         Assert.Null(Labelled(message, "Houston, TX"));
+
+    // Posts a first full run delivered that are not someone asking (wording kept, names invented).
+    [Theory]
+    [InlineData("The owner and his staff are professional and honest; told me I didn't need a roof yet and they found and fixed a leak. I would not hesitate to recommend and will use them in the future when my house needs a roof replacement.")]
+    [InlineData("We just had our entire roof replaced by Invented Roofing.\nThey did a superb job. We will highly recommend the company for roofing & gutter work.")]
+    [InlineData("I cannot recommend Invented Roofing highly enough! I wholeheartedly recommend them to anyone looking for exceptional roofing work at a fair price.")]
+    [InlineData("Their value system is what had me at hello.\nThey are the Best roofing company if you are looking for quality and integrity.")]
+    [InlineData("Excellent company and have been in business for over 40 years.\nThey were the second LOWEST price of the 8 quotes I received for the roof. Would definitely recommend.")]
+    public void A_review_of_a_roofer_is_not_a_request(string message) =>
+        Assert.Null(Labelled(message, "Houston, TX"));
+
+    [Theory]
+    [InlineData("Update Dec 14\nWe already select someone to do the job. Thanks all.\nPlease send no more bids.\n\nI need bids on roof replacement. 1500 ft2 asphalt shingles.")]
+    [InlineData("UPDATE: we already found a roofer, thank you all! Original: looking for a roofer for a leak.")]
+    [InlineData("Looking for a roofer for a small repair. Edit: no longer needed, thanks.")]
+    public void A_request_its_author_has_closed_is_not_a_lead(string message) =>
+        Assert.Null(Labelled(message, "Katy, TX"));
+
+    [Fact]
+    public void Tree_trimming_near_a_roof_is_not_a_request_for_a_roofer()
+    {
+        Assert.Null(Labelled("Need help in trimming the tree that is across the fence of my house.\nThis goes to the roof of my two floor house. Kindly DM me with reasonable rates.", "Houston, TX"));
+        Assert.NotNull(Labelled("A tree fell on the roof last night after we had it trimmed. Need a roofer to fix the shingles.", "Houston, TX"));
+    }
+
+    [Theory]
+    [InlineData("Next project: NEW ROOF! First question: Has anyone used Invented Roofing? Second question: what other roofers have you used that you are happy with?")]
+    [InlineData("Has anyone used Invented Roofing for repair? Would you recommend them?")]
+    [InlineData("Roofing companies, who have you used, whom do you recommend? I need to get some quotes.")]
+    [InlineData("I was quoted about $36,000 to replace the roofing on my home. Does this price sound high? Any roofer you would recommend?")]
+    [InlineData("Any recommendations for a trustworthy and reliable roofing company that you were very satisfied with?")]
+    [InlineData("I'm looking for recommendations for contractors for roof replacement. I'm specifically looking for licensed contractors who offer free estimates, so I can compare quotes. If you've had a great experience with a contractor, please send me a private message.")]
+    public void A_question_about_roofers_stays_a_request(string message) =>
+        Assert.NotNull(Labelled(message, "Katy, TX"));
 }
 
 public class SocialRowTests
