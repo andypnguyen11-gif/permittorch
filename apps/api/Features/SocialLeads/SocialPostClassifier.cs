@@ -25,15 +25,27 @@ public static class SocialPostClassifier
     // The author is praising a contractor they used, not asking for one. "Recommend" counts only as
     // the author's own statement: "anyone they would highly recommend?" is still a request.
     private static readonly Regex Praise = Words(
-        @"i (?:highly |would |can |definitely |strongly |do |totally )*recommend|want to (?:highly )?recommend|" +
-        @"(?<=^|[.!]\s?)(?:highly|definitely|would|strongly) recommend|" +
-        @"did (?:a|an|such a|such an) (?:great|amazing|awesome|excellent|fantastic|good|wonderful|outstanding) job|" +
-        @"great (?:experience|job|people|work|company|service)|shout ?out|very (?:pleased|happy|satisfied) with|" +
+        @"(?:i|we) (?:(?:highly|would|can|definitely|strongly|do|totally|will|wholeheartedly|cannot|can(?:'|’)?t|" +
+        @"would not hesitate to|wouldn(?:'|’)?t hesitate to) )*recommend|want to (?:highly )?recommend|" +
+        @"(?<=^|[.!]\s?)(?:(?:highly|definitely|would|strongly|will) )+recommend|recommend [^.!?]{0,60}enough|" +
+        @"did (?:a|an|such a|such an) (?:great|amazing|awesome|excellent|fantastic|good|wonderful|outstanding|superb|terrific|incredible) job|" +
+        @"(?<!you(?:'|’)ve had a |you had a |you have had a )great (?:experience|job|people|work|company|service)|excellent (?:company|job|work|service)|" +
+        @"(?:they are|they(?:'|’)re) the best|shout ?out|(?<!you (?:were|are) )very (?:pleased|happy|satisfied) with|" +
         @"thank you to|thanks to|5 stars?|five stars?");
+
+    // The author says the request is over: they chose someone or want no more replies.
+    private static readonly Regex Closed = Words(
+        @"already (?:select(?:ed)?|found|hired|chose|chosen|picked|got|have)|" +
+        @"no more (?:bids|quotes|estimates|offers|calls|messages|recommendations)|no longer (?:need|needed|looking)");
+
+    // A tree to trim that happens to reach a roof is work for a tree service, unless roofing is named too.
+    private static readonly Regex TreeWork = Words(
+        @"trim(?:ming|med)? (?:the |my |a |our |some )?trees?|tree (?:trimming|trimmer|trimmers|removal|service|services)");
+    private static readonly Regex RoofTrade = Words(@"roofer|roofers|roofing|shingles?|re-?roof|leak|leaks|leaking|leaky");
 
     // The author is selling: a contractor, a lead seller, or a worker offering labour.
     private static readonly Regex Selling = Words(
-        @"free (?:estimate|estimates|inspection|inspections|quote|quotes)|call (?:us|today|now)|contact us|" +
+        @"(?<!(?:who|that) (?:offers?|gives?|provides?|do|does) )free (?:estimate|estimates|inspection|inspections|quote|quotes)|call (?:us|today|now)|contact us|" +
         @"we offer|we provide|we specialize|we service|we serve|we(?:'|’)d love|" +
         @"our (?:team|crew|crews|company|services|work|customers|clients)|" +
         @"years of experience|years experience|locally owned|family owned|book (?:your|now)|schedule your|" +
@@ -87,10 +99,12 @@ public static class SocialPostClassifier
 
     public static bool IsRequest(string text, Regex work, SocialAuthorKind author) =>
         author == SocialAuthorKind.Person && work.IsMatch(text) && Ask.IsMatch(text) && !Selling.IsMatch(text)
-        && !Praise.IsMatch(text);
+        && !Praise.IsMatch(text) && !Closed.IsMatch(text);
 
     private static SocialLeadKind? RoofingKind(string text, SocialAuthorKind author) =>
-        IsRequest(text, RoofWork, author) ? SocialLeadKind.Request : null;
+        IsRequest(text, RoofWork, author) && (!TreeWork.IsMatch(text) || RoofTrade.IsMatch(text))
+            ? SocialLeadKind.Request
+            : null;
 
     private static SocialLeadKind? FireKind(string text, SocialAuthorKind author)
     {
