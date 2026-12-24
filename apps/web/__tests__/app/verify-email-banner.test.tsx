@@ -28,6 +28,14 @@ beforeEach(() => {
 });
 
 describe("VerifyEmailBanner", () => {
+  it("keeps its text a readable width on a phone, so the buttons wrap under it", () => {
+    render(<VerifyEmailBanner />);
+    // With no minimum the text shrank to one word a line beside the two buttons at 390 px.
+    const text = screen.getByText("Confirm your email to receive alerts.").parentElement!;
+    expect(text).toHaveClass("min-w-52", "flex-1");
+    expect(screen.getByRole("status")).toHaveClass("flex-wrap");
+  });
+
   it("resends the confirmation email and says where it went", async () => {
     auth.currentUser = user(false);
     render(<VerifyEmailBanner />);

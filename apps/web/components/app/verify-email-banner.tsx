@@ -55,7 +55,7 @@ export function VerifyEmailBanner() {
   return (
     <div role="status" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-stone-700">
       <MailWarning className="size-4 shrink-0 text-orange-500" aria-hidden />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-52 flex-1">
         <span className="font-medium text-stone-900">Confirm your email to receive alerts.</span>{" "}
         {note ?? "No email can reach this account until you open the confirmation link we sent you."}
       </span>
