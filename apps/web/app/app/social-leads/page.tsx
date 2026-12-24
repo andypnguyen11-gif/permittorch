@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getAccountMe, getSocialLeads } from "@/lib/api";
 import { getApiToken } from "@/components/app/get-token";
 import { handleApiError } from "@/components/app/api-errors";
@@ -9,6 +8,7 @@ import {
 import { SocialLeadList } from "@/components/app/social-leads/social-lead-list";
 import { formatRelative } from "@/components/app/format";
 import { Button } from "@/components/ui/button";
+import { FilterLink } from "@/components/app/filter-link";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Social leads" };
@@ -51,12 +51,12 @@ export default async function SocialLeadsPage({ searchParams }: { searchParams: 
 
       <nav aria-label="Trades" className="flex gap-1 border-b border-border">
         {TRADES.map((t) => (
-          <Link key={t.value} href={`/app/social-leads${buildSocialSearch({ trade: t.value })}`}
+          <FilterLink key={t.value} href={`/app/social-leads${buildSocialSearch({ trade: t.value })}`}
             aria-current={query.trade === t.value ? "page" : undefined}
             className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
               query.trade === t.value ? "border-orange-500 text-orange-600" : "border-transparent text-stone-500 hover:text-stone-900")}>
             {t.label}
-          </Link>
+          </FilterLink>
         ))}
       </nav>
 
@@ -109,13 +109,13 @@ export default async function SocialLeadsPage({ searchParams }: { searchParams: 
           {QUICK_WORDS.map((w) => {
             const on = query.q?.toLowerCase() === w.q;
             return (
-              <Link key={w.q} aria-current={on ? "true" : undefined}
+              <FilterLink key={w.q} aria-current={on ? "true" : undefined}
                 href={`/app/social-leads${buildSocialSearch({ ...query, q: on ? undefined : w.q, page: undefined })}`}
                 className={cn(chip, "shrink-0", on
                   ? "border-orange-500 bg-orange-500 text-white"
                   : "border-border bg-white text-stone-600 hover:border-orange-300 hover:text-orange-600")}>
                 {w.label}
-              </Link>
+              </FilterLink>
             );
           })}
         </nav>
@@ -127,8 +127,8 @@ export default async function SocialLeadsPage({ searchParams }: { searchParams: 
         <nav aria-label="Pages" className="flex items-center justify-between gap-3">
           <p className="text-sm text-stone-500">Page {res.page} of {lastPage}</p>
           <div className="flex gap-2">
-            {res.page > 1 && <Link className={pager} href={`/app/social-leads${buildSocialSearch({ ...query, page: res.page - 1 })}`}>Previous</Link>}
-            {res.page < lastPage && <Link className={pager} href={`/app/social-leads${buildSocialSearch({ ...query, page: res.page + 1 })}`}>Next</Link>}
+            {res.page > 1 && <FilterLink className={pager} href={`/app/social-leads${buildSocialSearch({ ...query, page: res.page - 1 })}`}>Previous</FilterLink>}
+            {res.page < lastPage && <FilterLink className={pager} href={`/app/social-leads${buildSocialSearch({ ...query, page: res.page + 1 })}`}>Next</FilterLink>}
           </div>
         </nav>
       )}
