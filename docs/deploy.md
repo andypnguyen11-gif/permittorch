@@ -632,7 +632,7 @@ To switch it on:
 1. Create a Twilio account and buy a **toll-free** number with SMS (about $2 a month, under 1 cent a text).
 2. Submit **toll-free verification** for that number in the Twilio console (Phone Numbers → Regulatory Compliance → Toll-Free Verifications). US carriers block texts from an unverified number. Review takes days to weeks. Answers to give:
    - Use case: account notifications. Opt-in type: web form.
-   - Opt-in description: the user signs in, opens Alerts, enters their own number, ticks an unticked consent box and confirms a code sent to the number. Attach a screenshot of that form (it is at `/app/alerts#roofing` once the variables are set).
+   - Opt-in description: the user signs in, opens Alerts, enters their own number, ticks an unticked consent box and confirms a code sent to the number. The screenshot of that form is published at `https://permittorch.com/text-alerts-opt-in.png`; retake it if the form's wording changes.
    - Terms: `https://permittorch.com/text-terms`. Privacy policy: `https://permittorch.com/privacy`.
    - Sample message: `PermitTorch: 2 new posts asking for a roofer and 3 homes newly listed with an older roof. https://permittorch.com/app/social-leads Reply STOP to stop.`
 3. Set on `api`: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` (the number as `+18335550100`, or a Messaging Service SID starting `MG`).
